@@ -6,7 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [Unreleased]
+## [1.1.1]
+
+### Security
+- Backups folder ACL is now re-applied even when the folder already exists, so a pre-planted folder with loose permissions is locked down.
 
 ### Security
 - **Backups folder hardened**: moved from a folder next to the `.exe` (often Desktop/Downloads,

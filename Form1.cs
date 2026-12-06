@@ -31,7 +31,7 @@ namespace frm_hosts_file_recovery
         /// <summary>Tạo BackupsDir (nếu chưa có) với ACL chỉ cho phép Administrators/SYSTEM.</summary>
         private static void EnsureBackupsDirSecured()
         {
-            if (Directory.Exists(BackupsDir)) return;
+            bool exists = Directory.Exists(BackupsDir);
 
             try
             {
@@ -47,10 +47,15 @@ namespace frm_hosts_file_recovery
                 security.AddAccessRule(new FileSystemAccessRule(
                     system, FileSystemRights.FullControl, inherit, PropagationFlags.None, AccessControlType.Allow));
 
-                Directory.CreateDirectory(BackupsDir, security);
+                if (exists)
+                    // Thư mục có sẵn (có thể do tiến trình khác tạo trước với ACL lỏng) → siết lại ACL.
+                    new DirectoryInfo(BackupsDir).SetAccessControl(security);
+                else
+                    Directory.CreateDirectory(BackupsDir, security);
             }
             catch
             {
+                if (exists) return;
                 // App luôn chạy với quyền Administrator (ép bởi app.manifest) nên nhánh này
                 // hiếm khi xảy ra; vẫn tạo thư mục bình thường để tính năng backup không bị hỏng hẳn.
                 Directory.CreateDirectory(BackupsDir);
