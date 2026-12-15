@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Net.Http;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading.Tasks;
 using Microsoft.Win32;
 
 namespace frm_hosts_file_recovery
@@ -177,27 +179,57 @@ namespace frm_hosts_file_recovery
             return list;
         }
 
-        public static string AddBlockedDomains(string hostsContent, IEnumerable<string> domains, out int addedCount)
+        public static string AddBlockedDomains(string hostsContent, IEnumerable<string> domains, out int addedCount, bool includeIpv6 = false, string categoryTag = null)
         {
             addedCount = 0;
-            var existing = new HashSet<string>(ExtractBlockedDomains(hostsContent), StringComparer.OrdinalIgnoreCase);
+            var existingPairs = ExtractIpDomainPairs(hostsContent);
             var sb = new StringBuilder(hostsContent ?? string.Empty);
 
             if (sb.Length > 0 && !hostsContent.EndsWith("\n", StringComparison.Ordinal))
                 sb.Append(Environment.NewLine);
 
+            string tagSuffix = string.IsNullOrWhiteSpace(categoryTag) ? string.Empty : $" # [{categoryTag.Trim()}]";
+
             foreach (string domain in domains)
             {
                 if (string.IsNullOrWhiteSpace(domain)) continue;
                 string normalized = domain.Trim().ToLowerInvariant();
-                if (existing.Add(normalized))
+                bool addedAnyForDomain = false;
+
+                if (existingPairs.Add("0.0.0.0|" + normalized))
                 {
-                    sb.Append("0.0.0.0\t").Append(normalized).Append(Environment.NewLine);
-                    addedCount++;
+                    sb.Append("0.0.0.0\t").Append(normalized).Append(tagSuffix).Append(Environment.NewLine);
+                    addedAnyForDomain = true;
                 }
+
+                if (includeIpv6 && existingPairs.Add("::|" + normalized))
+                {
+                    sb.Append("::\t").Append(normalized).Append(tagSuffix).Append(Environment.NewLine);
+                    addedAnyForDomain = true;
+                }
+
+                if (addedAnyForDomain)
+                    addedCount++;
             }
 
             return sb.ToString();
+        }
+
+        private static HashSet<string> ExtractIpDomainPairs(string hostsContent)
+        {
+            var pairs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(hostsContent)) return pairs;
+
+            using (var reader = new StringReader(hostsContent))
+            {
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    if (TryParseBlockEntryWithIp(line, out string ip, out string domain))
+                        pairs.Add(ip + "|" + domain);
+                }
+            }
+            return pairs;
         }
 
         public static string RemoveBlockedDomains(string hostsContent, IEnumerable<string> domainsToRemove, out int removedCount)
@@ -227,6 +259,12 @@ namespace frm_hosts_file_recovery
 
         private static bool TryParseBlockEntry(string line, out string domain)
         {
+            return TryParseBlockEntryWithIp(line, out _, out domain);
+        }
+
+        private static bool TryParseBlockEntryWithIp(string line, out string ip, out string domain)
+        {
+            ip = null;
             domain = null;
             if (string.IsNullOrWhiteSpace(line)) return false;
 
@@ -240,11 +278,12 @@ namespace frm_hosts_file_recovery
             string[] tokens = trimmed.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
             if (tokens.Length < 2) return false;
 
-            if (tokens[0] != "0.0.0.0" && tokens[0] != "127.0.0.1") return false;
+            if (tokens[0] != "0.0.0.0" && tokens[0] != "127.0.0.1" && tokens[0] != "::") return false;
 
             string host = tokens[1].Trim().ToLowerInvariant();
             if (host == "localhost" || host == "localhost.localdomain") return false;
 
+            ip = tokens[0];
             domain = host;
             return true;
         }
@@ -596,6 +635,193 @@ namespace frm_hosts_file_recovery
                 }
             }
             return list;
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // Hosts Health Check, Duplicate Cleaner & Community Blocklists
+        // ─────────────────────────────────────────────────────────────
+
+        public static string AnalyzeHostsHealth(string hostsContent, out int suspiciousCount, out int duplicateCount)
+        {
+            suspiciousCount = 0;
+            duplicateCount = 0;
+
+            var seenPairs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var suspiciousLines = new List<string>();
+            var duplicateLines = new List<string>();
+            int malformedCount = 0;
+            int totalEntries = 0;
+
+            if (!string.IsNullOrEmpty(hostsContent))
+            {
+                using (var reader = new StringReader(hostsContent))
+                {
+                    string line;
+                    int lineNum = 0;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        lineNum++;
+                        string trimmed = line.Trim();
+                        if (trimmed.Length == 0 || trimmed.StartsWith("#", StringComparison.Ordinal))
+                            continue;
+
+                        int commentIdx = trimmed.IndexOf('#');
+                        string body = commentIdx >= 0 ? trimmed.Substring(0, commentIdx).Trim() : trimmed;
+                        if (body.Length == 0) continue;
+
+                        string[] tokens = body.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                        if (tokens.Length < 2 || !IPAddress.TryParse(tokens[0], out _))
+                        {
+                            malformedCount++;
+                            continue;
+                        }
+
+                        totalEntries++;
+                        string ip = tokens[0];
+                        string host = tokens[1].ToLowerInvariant();
+
+                        if (!seenPairs.Add(ip + "|" + host))
+                        {
+                            duplicateCount++;
+                            if (duplicateLines.Count < 15)
+                                duplicateLines.Add($"Line {lineNum}: {ip} {host}");
+                        }
+
+                        bool isSafeIp = ip == "0.0.0.0" || ip == "127.0.0.1" || ip == "::1" || ip == "::";
+                        bool isSafeSearch = trimmed.IndexOf("# safe-search", StringComparison.OrdinalIgnoreCase) >= 0;
+                        if (!isSafeIp && !isSafeSearch)
+                        {
+                            suspiciousCount++;
+                            if (suspiciousLines.Count < 15)
+                                suspiciousLines.Add($"Line {lineNum}: {ip} -> {host}");
+                        }
+                    }
+                }
+            }
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"Hosts Health Report ({totalEntries} active entries):");
+            sb.AppendLine($"• Non-sinkhole / custom IP redirects: {suspiciousCount}");
+            sb.AppendLine($"• Duplicate entries: {duplicateCount}");
+            sb.AppendLine($"• Malformed lines: {malformedCount}");
+
+            if (suspiciousLines.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("Custom / Suspicious Redirects (verify these are intentional):");
+                foreach (string s in suspiciousLines) sb.AppendLine("  ! " + s);
+            }
+            if (duplicateLines.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("Sample Duplicates (click 'Clean Dupes' to remove):");
+                foreach (string d in duplicateLines) sb.AppendLine("  - " + d);
+            }
+            if (suspiciousCount == 0 && duplicateCount == 0 && malformedCount == 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("All entries look clean!");
+            }
+
+            return sb.ToString();
+        }
+
+        public static string CleanDuplicateEntries(string hostsContent, out int removedCount)
+        {
+            removedCount = 0;
+            if (string.IsNullOrEmpty(hostsContent)) return string.Empty;
+
+            var seenPairs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var kept = new List<string>();
+
+            using (var reader = new StringReader(hostsContent))
+            {
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    string trimmed = line.Trim();
+                    if (trimmed.Length == 0 || trimmed.StartsWith("#", StringComparison.Ordinal))
+                    {
+                        kept.Add(line);
+                        continue;
+                    }
+
+                    int commentIdx = trimmed.IndexOf('#');
+                    string body = commentIdx >= 0 ? trimmed.Substring(0, commentIdx).Trim() : trimmed;
+                    string[] tokens = body.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (tokens.Length >= 2 && IPAddress.TryParse(tokens[0], out _))
+                    {
+                        string key = tokens[0] + "|" + tokens[1].ToLowerInvariant();
+                        if (!seenPairs.Add(key))
+                        {
+                            removedCount++;
+                            continue;
+                        }
+                    }
+
+                    kept.Add(line);
+                }
+            }
+
+            return string.Join(Environment.NewLine, kept) + (kept.Count > 0 ? Environment.NewLine : string.Empty);
+        }
+
+        public static async Task<List<string>> DownloadCommunityBlocklistAsync(string url, bool expandWww)
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            using (var client = new HttpClient())
+            {
+                client.Timeout = TimeSpan.FromSeconds(15);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("HostsGuard/1.3");
+                string text = await client.GetStringAsync(url).ConfigureAwait(false);
+                var domains = new List<string>();
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                using (var reader = new StringReader(text))
+                {
+                    string line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        if (TryParseBlockEntry(line, out string domain))
+                        {
+                            foreach (string v in expandWww ? ExpandDomainWithWww(domain) : new[] { domain })
+                            {
+                                if (seen.Add(v))
+                                    domains.Add(v);
+                            }
+                        }
+                    }
+                }
+                return domains;
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // Global Hotkey (Ctrl + Alt + Shift + H)
+        // ─────────────────────────────────────────────────────────────
+
+        public const int WM_HOTKEY = 0x0312;
+        public const int HOTKEY_TOGGLE_ID = 0x4847;
+        private const uint MOD_ALT = 0x0001;
+        private const uint MOD_CONTROL = 0x0002;
+        private const uint MOD_SHIFT = 0x0004;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        public static void RegisterToggleHotkey(IntPtr hWnd)
+        {
+            try { RegisterHotKey(hWnd, HOTKEY_TOGGLE_ID, MOD_CONTROL | MOD_ALT | MOD_SHIFT, (uint)'H'); }
+            catch { }
+        }
+
+        public static void UnregisterToggleHotkey(IntPtr hWnd)
+        {
+            try { UnregisterHotKey(hWnd, HOTKEY_TOGGLE_ID); }
+            catch { }
         }
     }
 }
