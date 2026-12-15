@@ -7,6 +7,7 @@ using System.Linq;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace frm_hosts_file_recovery
@@ -27,6 +28,8 @@ namespace frm_hosts_file_recovery
         private static readonly Encoding Utf8NoBom =
             new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
+        private List<string> _allBlockedDomains = new List<string>();
+
         /// <summary>Tạo BackupsDir (nếu chưa có) với ACL chỉ cho phép Administrators/SYSTEM.</summary>
         private static void EnsureBackupsDirSecured()
         {
@@ -40,11 +43,15 @@ namespace frm_hosts_file_recovery
                 var inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
                 var admins = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
                 var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+                var users = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
 
                 security.AddAccessRule(new FileSystemAccessRule(
                     admins, FileSystemRights.FullControl, inherit, PropagationFlags.None, AccessControlType.Allow));
                 security.AddAccessRule(new FileSystemAccessRule(
                     system, FileSystemRights.FullControl, inherit, PropagationFlags.None, AccessControlType.Allow));
+                // Allow non-elevated Explorer ("Open Folder") to view/copy backups, while blocking all writes.
+                security.AddAccessRule(new FileSystemAccessRule(
+                    users, FileSystemRights.ReadAndExecute, inherit, PropagationFlags.None, AccessControlType.Allow));
 
                 if (exists)
                     // Thư mục có sẵn (có thể do tiến trình khác tạo trước với ACL lỏng) → siết lại ACL.
@@ -94,9 +101,62 @@ namespace frm_hosts_file_recovery
             InitializeComponent();
             trayIcon.Icon = this.Icon ?? SystemIcons.Shield;
             this.FormClosed += (s, e) => { trayIcon.Visible = false; };
+            SwitchPage(0);
             ReloadBackupList();
             LoadHostsFile();
             RefreshDohStatus();
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            HostsSystemHelper.EnableElevatedFileDrop(this.Handle);
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == HostsSystemHelper.WM_DROPFILES)
+            {
+                string[] files = HostsSystemHelper.ExtractDroppedFiles(m.WParam);
+                HandleDroppedTxtFiles(files);
+                return;
+            }
+            base.WndProc(ref m);
+        }
+
+        private void SwitchPage(int index)
+        {
+            pageHosts.Visible = index == 0;
+            pageBlocker.Visible = index == 1;
+            pageBackups.Visible = index == 2;
+
+            Button[] navs = { btnNavHosts, btnNavBlocker, btnNavBackups };
+            for (int i = 0; i < navs.Length; i++)
+            {
+                bool active = i == index;
+                navs[i].BackColor = active ? Color.FromArgb(33, 40, 48) : Color.FromArgb(22, 27, 34);
+                navs[i].ForeColor = active ? Color.White : Color.FromArgb(177, 186, 196);
+                navs[i].Font = new Font("Segoe UI", 9.5F, active ? FontStyle.Bold : FontStyle.Regular);
+            }
+
+            pnlNavIndicator.Top = navs[index].Top;
+            pnlNavIndicator.BringToFront();
+
+            switch (index)
+            {
+                case 0:
+                    lblPageTitle.Text = "Hosts & Recovery";
+                    lblPageDesc.Text = "Inspect, edit, back up, and atomically restore your Windows hosts file";
+                    break;
+                case 1:
+                    lblPageTitle.Text = "Domain Blocker & DoH Policy";
+                    lblPageDesc.Text = "Block domains via hosts, import/export .txt lists, and control browser DoH overrides";
+                    break;
+                case 2:
+                    lblPageTitle.Text = "Backup Manager";
+                    lblPageDesc.Text = "Browse secured %ProgramData% snapshots, preview contents, restore, or delete";
+                    break;
+            }
         }
 
         private void LoadHostsFile()
@@ -122,13 +182,14 @@ namespace frm_hosts_file_recovery
                 txtHostsContent.Text = content;
 
                 bool isReadOnly = (File.GetAttributes(HostsPath) & FileAttributes.ReadOnly) != 0;
-                btnToggleReadOnly.Text = isReadOnly ? "Unlock File" : "Lock Read-Only";
+                btnToggleReadOnly.Text = isReadOnly ? "Unlock Hosts" : "Lock Hosts";
 
                 var blocked = HostsSystemHelper.ExtractBlockedDomains(content);
                 RefreshBlockedDomainsList(content);
+                RefreshSafeSearchButton(content);
 
-                string lockLabel = isReadOnly ? "Locked (Read-Only)" : "Writable";
-                SetStatus($"Hosts OK  |  {lockLabel}  |  {blocked.Count} Blocked", true);
+                string lockLabel = isReadOnly ? "Read-Only" : "Writable";
+                SetStatus($"● Hosts OK\nProtection: {lockLabel}\nBlocked: {blocked.Count} domains", true);
                 SetFooter($"Loaded {HostsPath} ({new FileInfo(HostsPath).Length:N0} bytes)");
 
                 btnBackup.Enabled = true;
@@ -143,18 +204,35 @@ namespace frm_hosts_file_recovery
 
         private void RefreshBlockedDomainsList(string hostsContent)
         {
-            var blocked = HostsSystemHelper.ExtractBlockedDomains(hostsContent);
+            _allBlockedDomains = HostsSystemHelper.ExtractBlockedDomains(hostsContent);
+            ApplyBlockedFilter();
+        }
+
+        private void ApplyBlockedFilter()
+        {
+            string filter = txtBlockFilter.Text.Trim();
+            IEnumerable<string> filtered = string.IsNullOrEmpty(filter)
+                ? _allBlockedDomains
+                : _allBlockedDomains.Where(d => d.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0);
+
+            var items = filtered.ToList();
             lstBlockedDomains.BeginUpdate();
             lstBlockedDomains.Items.Clear();
-            foreach (string domain in blocked)
+            foreach (string domain in items)
                 lstBlockedDomains.Items.Add(domain);
             lstBlockedDomains.EndUpdate();
 
-            lblBlockedHeader.Text = $"Currently blocked domains in hosts ({blocked.Count}):";
-            btnUnblockSelected.Enabled = blocked.Count > 0;
-            btnUnblockAll.Enabled = blocked.Count > 0;
-            btnSelectAllBlocked.Enabled = blocked.Count > 0;
-            btnExportTxt.Enabled = blocked.Count > 0;
+            string filterNote = string.IsNullOrEmpty(filter) ? string.Empty : $" (showing {items.Count})";
+            lblBlockedHeader.Text = $"Blocked domains in hosts ({_allBlockedDomains.Count}){filterNote}  —  Drag & drop .txt file anywhere to import:";
+            btnUnblockSelected.Enabled = items.Count > 0;
+            btnUnblockAll.Enabled = _allBlockedDomains.Count > 0;
+            btnSelectAllBlocked.Enabled = items.Count > 0;
+            btnExportTxt.Enabled = _allBlockedDomains.Count > 0;
+        }
+
+        private void txtBlockFilter_TextChanged(object sender, EventArgs e)
+        {
+            ApplyBlockedFilter();
         }
 
         private void ReloadBackupList()
@@ -163,6 +241,7 @@ namespace frm_hosts_file_recovery
             lvBackups.Items.Clear();
             txtBackupPreview.Text = string.Empty;
             btnMgrRestore.Enabled = false;
+            btnMgrCompare.Enabled = false;
             btnMgrDelete.Enabled = false;
 
             if (!Directory.Exists(BackupsDir))
@@ -217,10 +296,11 @@ namespace frm_hosts_file_recovery
         {
             bool editing = chkEditMode.Checked;
             txtHostsContent.ReadOnly = !editing;
-            txtHostsContent.BackColor = editing ? Color.White : Color.FromArgb(245, 246, 248);
-            chkEditMode.BackColor = editing ? Color.FromArgb(255, 243, 205) : Color.White;
+            txtHostsContent.BackColor = editing ? Color.White : Color.FromArgb(250, 251, 252);
+            cardHostsEditor.BackColor = txtHostsContent.BackColor;
+            chkEditMode.BackColor = editing ? Color.FromArgb(254, 243, 199) : Color.FromArgb(248, 250, 252);
             btnSaveHosts.Enabled = editing;
-            SetFooter(editing ? "Edit Mode enabled — click Save Changes when done." : "Read-only preview mode.");
+            SetFooter(editing ? "Edit Mode enabled — click Save when done." : "Read-only preview mode.");
         }
 
         private void btnSaveHosts_Click(object sender, EventArgs e)
@@ -387,30 +467,102 @@ namespace frm_hosts_file_recovery
             txtDomainInput.Clear();
         }
 
+        private async void btnTestDns_Click(object sender, EventArgs e)
+        {
+            string target = !string.IsNullOrWhiteSpace(txtDomainInput.Text)
+                ? txtDomainInput.Text.Split(new[] { ',', ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)[0]
+                : (lstBlockedDomains.SelectedItem?.ToString() ?? string.Empty);
+
+            if (string.IsNullOrWhiteSpace(target))
+            {
+                MessageBox.Show("Enter a domain in the box or select one from the list to test.", "Test DNS", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            btnTestDns.Enabled = false;
+            SetFooter("Testing DNS resolution for " + target.Trim() + "...");
+            try
+            {
+                string result = await Task.Run(() => HostsSystemHelper.TestDomainResolution(target));
+                SetFooter(result);
+                MessageBox.Show(result, "DNS Resolution Test", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            finally
+            {
+                btnTestDns.Enabled = true;
+            }
+        }
+
+        private void btnPresets_Click(object sender, EventArgs e)
+        {
+            presetsMenu.Show(btnPresets, new Point(0, btnPresets.Height));
+        }
+
+        private void ApplyPreset(string presetName, string[] rawDomains)
+        {
+            var confirm = MessageBox.Show(
+                $"Block all domains in preset \"{presetName}\"?\n\n" + string.Join(", ", rawDomains),
+                "Confirm Preset", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (confirm != DialogResult.Yes) return;
+
+            var parsed = HostsSystemHelper.ParseDomainsFromLines(rawDomains, chkAutoWww.Checked);
+            ApplyDomainAdditions(parsed);
+        }
+
         private void btnImportTxt_Click(object sender, EventArgs e)
         {
             using (var dlg = new OpenFileDialog())
             {
                 dlg.Title = "Import Domain List (.txt)";
                 dlg.Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*";
+                dlg.Multiselect = true;
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
-                try
-                {
-                    string text = HostsSystemHelper.ReadTextSmart(dlg.FileName);
-                    string[] lines = text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
-                    var domains = HostsSystemHelper.ParseDomainsFromLines(lines, chkAutoWww.Checked);
-
-                    if (domains.Count == 0)
-                    {
-                        MessageBox.Show("No valid domains found in the selected file.", "Import .txt", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        return;
-                    }
-
-                    ApplyDomainAdditions(domains);
-                }
-                catch (Exception ex) { HandleGeneral(ex); }
+                ImportTxtFiles(dlg.FileNames);
             }
+        }
+
+        private void HandleDroppedTxtFiles(string[] files)
+        {
+            if (files == null || files.Length == 0) return;
+
+            var txtFiles = files
+                .Where(f => File.Exists(f) && string.Equals(Path.GetExtension(f), ".txt", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+
+            if (txtFiles.Length == 0)
+            {
+                MessageBox.Show("Please drop one or more .txt domain list files.", "Unsupported File", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            SwitchPage(1);
+            this.Activate();
+            ImportTxtFiles(txtFiles);
+        }
+
+        private void ImportTxtFiles(IEnumerable<string> filePaths)
+        {
+            try
+            {
+                var allDomains = new List<string>();
+                foreach (string path in filePaths)
+                {
+                    string text = HostsSystemHelper.ReadTextSmart(path);
+                    string[] lines = text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
+                    allDomains.AddRange(HostsSystemHelper.ParseDomainsFromLines(lines, chkAutoWww.Checked));
+                }
+
+                var uniqueDomains = allDomains.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (uniqueDomains.Count == 0)
+                {
+                    MessageBox.Show("No valid domains found in the selected .txt file(s).", "Import .txt", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                ApplyDomainAdditions(uniqueDomains);
+            }
+            catch (Exception ex) { HandleGeneral(ex); }
         }
 
         private void btnExportTxt_Click(object sender, EventArgs e)
@@ -467,8 +619,40 @@ namespace frm_hosts_file_recovery
                 "Confirm Unblock All", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (confirm != DialogResult.Yes) return;
 
-            var toRemove = lstBlockedDomains.Items.Cast<object>().Select(x => x.ToString()).ToList();
+            var toRemove = _allBlockedDomains.ToList();
             ApplyDomainRemovals(toRemove);
+        }
+
+        private void RefreshSafeSearchButton(string hostsContent)
+        {
+            bool enabled = HostsSystemHelper.IsSafeSearchEnabled(hostsContent);
+            btnToggleSafeSearch.Text = enabled ? "Disable SafeSearch" : "Enable SafeSearch";
+            btnToggleSafeSearch.BackColor = enabled ? Color.FromArgb(180, 83, 9) : Color.FromArgb(15, 118, 110);
+        }
+
+        private async void btnToggleSafeSearch_Click(object sender, EventArgs e)
+        {
+            string current = File.Exists(HostsPath) ? File.ReadAllText(HostsPath, Utf8NoBom) : DefaultHostsContent();
+            bool currentlyEnabled = HostsSystemHelper.IsSafeSearchEnabled(current);
+            bool targetState = !currentlyEnabled;
+
+            btnToggleSafeSearch.Enabled = false;
+            SetFooter(targetState ? "Resolving SafeSearch endpoints (Google & Bing)..." : "Removing SafeSearch entries...");
+            try
+            {
+                string updated = await Task.Run(() => HostsSystemHelper.SetSafeSearchEnabled(current, targetState));
+                if (WriteHostsWithPipeline(updated, targetState ? "enabling SafeSearch" : "disabling SafeSearch", confirmAction: false, showPopup: false))
+                {
+                    string dohHint = targetState && HostsSystemHelper.GetDisabledDohPolicyCount() == 0
+                        ? " (Tip: click 'Disable Browser DoH' so browsers enforce SafeSearch)"
+                        : string.Empty;
+                    SetFooter((targetState ? "SafeSearch enabled for Google & Bing." : "SafeSearch disabled.") + dohHint);
+                }
+            }
+            finally
+            {
+                btnToggleSafeSearch.Enabled = true;
+            }
         }
 
         private void btnEnforceDohOff_Click(object sender, EventArgs e)
@@ -506,7 +690,12 @@ namespace frm_hosts_file_recovery
             }
 
             if (WriteHostsWithPipeline(updated, $"blocking {addedCount} domain(s)", confirmAction: false, showPopup: false))
-                SetFooter($"Blocked {addedCount} new domain(s) and flushed DNS cache.");
+            {
+                string dohHint = HostsSystemHelper.GetDisabledDohPolicyCount() == 0
+                    ? " (Tip: click 'Disable Browser DoH' if browsers still bypass hosts)"
+                    : string.Empty;
+                SetFooter($"Blocked {addedCount} new domain(s) and flushed DNS cache.{dohHint}");
+            }
         }
 
         private void ApplyDomainRemovals(List<string> domainsToRemove)
@@ -530,8 +719,10 @@ namespace frm_hosts_file_recovery
         {
             bool hasSelection = lvBackups.SelectedItems.Count > 0;
             btnMgrRestore.Enabled = hasSelection;
+            btnMgrCompare.Enabled = hasSelection;
             btnMgrDelete.Enabled = hasSelection;
 
+            lblPreviewHeader.Text = "Backup Preview";
             if (!hasSelection)
             {
                 txtBackupPreview.Text = string.Empty;
@@ -550,6 +741,27 @@ namespace frm_hosts_file_recovery
         {
             if (lvBackups.SelectedItems.Count == 0) return;
             RestoreFromBackupFileName(lvBackups.SelectedItems[0].Text);
+        }
+
+        private void btnMgrCompare_Click(object sender, EventArgs e)
+        {
+            if (lvBackups.SelectedItems.Count == 0) return;
+
+            string name = lvBackups.SelectedItems[0].Text;
+            string path = lvBackups.SelectedItems[0].Tag as string;
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
+
+            try
+            {
+                string backupContent = File.ReadAllText(path, Utf8NoBom);
+                string currentContent = File.Exists(HostsPath) ? File.ReadAllText(HostsPath, Utf8NoBom) : string.Empty;
+                string diff = HostsSystemHelper.BuildHostsDiffSummary(currentContent, backupContent);
+
+                txtBackupPreview.Text = diff;
+                lblPreviewHeader.Text = $"Diff: {name} vs. current hosts";
+                SetFooter($"Compared {name} with current hosts.");
+            }
+            catch (Exception ex) { HandleGeneral(ex); }
         }
 
         private void btnMgrDelete_Click(object sender, EventArgs e)
@@ -721,12 +933,12 @@ namespace frm_hosts_file_recovery
         private void SetStatus(string message, bool ok)
         {
             lblStatus.Text = message;
-            lblStatus.ForeColor = ok ? Color.LightGreen : Color.FromArgb(255, 130, 130);
+            lblStatus.ForeColor = ok ? Color.FromArgb(134, 239, 172) : Color.FromArgb(252, 165, 165);
         }
 
         private void SetFooter(string message)
         {
-            tslMessage.Text = message;
+            lblFooterMsg.Text = message;
         }
 
         private static string DefaultHostsContent()

@@ -20,19 +20,34 @@ namespace frm_hosts_file_recovery
         {
             this.components = new System.ComponentModel.Container();
             this.toolTip = new ToolTip(this.components);
+            this.toolTip.InitialDelay = 300;
+            this.toolTip.ReshowDelay = 100;
+            this.toolTip.AutoPopDelay = 7000;
+            this.toolTip.ShowAlways = true;
 
-            this.pnlHeader = new Panel();
-            this.lblTitle = new Label();
-            this.lblSubtitle = new Label();
+            // Sidebar
+            this.pnlSidebar = new Panel();
+            this.pnlBrand = new Panel();
+            this.lblBrandTitle = new Label();
+            this.lblBrandSub = new Label();
+            this.btnNavHosts = new Button();
+            this.btnNavBlocker = new Button();
+            this.btnNavBackups = new Button();
+            this.pnlNavIndicator = new Panel();
+            this.pnlSidebarBottom = new Panel();
             this.lblStatus = new Label();
+            this.btnHideToTray = new Button();
 
-            this.tabMain = new TabControl();
-            this.tabHosts = new TabPage();
-            this.tabBlocker = new TabPage();
-            this.tabBackups = new TabPage();
+            // Main Canvas
+            this.pnlMain = new Panel();
+            this.pnlPageHeader = new Panel();
+            this.lblPageTitle = new Label();
+            this.lblPageDesc = new Label();
+            this.pnlPagesHost = new Panel();
 
-            // Tab 1: Hosts & Recovery
-            this.pnlHostsActions = new FlowLayoutPanel();
+            // Page 1: Hosts & Recovery
+            this.pageHosts = new Panel();
+            this.cardHostsToolbar = new Panel();
             this.chkEditMode = new CheckBox();
             this.btnSaveHosts = new Button();
             this.btnBackup = new Button();
@@ -41,50 +56,61 @@ namespace frm_hosts_file_recovery
             this.btnToggleReadOnly = new Button();
             this.btnOpenHostsFolder = new Button();
             this.btnRefresh = new Button();
+            this.cardHostsEditor = new Panel();
             this.txtHostsContent = new TextBox();
-            this.pnlQuickRestore = new Panel();
+            this.cardQuickRestore = new Panel();
             this.lblBackupList = new Label();
             this.cboBackups = new ComboBox();
             this.btnRestoreSelected = new Button();
 
-            // Tab 2: Domain Blocker & DoH
-            this.pnlBlockInput = new Panel();
+            // Page 2: Domain Blocker & DoH
+            this.pageBlocker = new Panel();
+            this.cardBlockInput = new Panel();
             this.lblDomainInput = new Label();
             this.txtDomainInput = new TextBox();
             this.chkAutoWww = new CheckBox();
             this.btnBlockDomain = new Button();
+            this.btnTestDns = new Button();
+            this.btnPresets = new Button();
             this.btnImportTxt = new Button();
             this.btnExportTxt = new Button();
+            this.presetsMenu = new ContextMenuStrip(this.components);
+            this.cardBlockedList = new Panel();
             this.lblBlockedHeader = new Label();
+            this.txtBlockFilter = new TextBox();
             this.lstBlockedDomains = new ListBox();
-            this.pnlBlockActions = new Panel();
+            this.pnlBlockedListFooter = new Panel();
             this.btnSelectAllBlocked = new Button();
             this.btnUnblockSelected = new Button();
             this.btnUnblockAll = new Button();
-            this.pnlDohBar = new Panel();
+            this.btnToggleSafeSearch = new Button();
+            this.cardDohPolicy = new Panel();
+            this.lblDohTitle = new Label();
             this.lblDohStatus = new Label();
             this.btnEnforceDohOff = new Button();
             this.btnResetDoh = new Button();
 
-            // Tab 3: Backup Manager
-            this.pnlBackupMgrActions = new FlowLayoutPanel();
+            // Page 3: Backup Manager
+            this.pageBackups = new Panel();
+            this.cardBackupToolbar = new Panel();
             this.btnMgrBackupNow = new Button();
             this.btnMgrRestore = new Button();
+            this.btnMgrCompare = new Button();
             this.btnMgrDelete = new Button();
             this.btnMgrOpenFolder = new Button();
+            this.cardBackupList = new Panel();
             this.lvBackups = new ListView();
             this.colBakName = new ColumnHeader();
             this.colBakDate = new ColumnHeader();
             this.colBakSize = new ColumnHeader();
+            this.cardBackupPreview = new Panel();
             this.lblPreviewHeader = new Label();
             this.txtBackupPreview = new TextBox();
 
-            // StatusStrip
-            this.statusStrip = new StatusStrip();
-            this.tslAdmin = new ToolStripStatusLabel();
-            this.tslMessage = new ToolStripStatusLabel();
-            this.tslPath = new ToolStripStatusLabel();
-            this.tsbHideToTray = new ToolStripButton();
+            // Status Footer
+            this.pnlFooter = new Panel();
+            this.lblFooterMsg = new Label();
+            this.lblFooterPath = new Label();
 
             // System Tray
             this.trayMenu = new ContextMenuStrip(this.components);
@@ -94,116 +120,234 @@ namespace frm_hosts_file_recovery
             this.mnuTrayExit = new ToolStripMenuItem();
             this.trayIcon = new NotifyIcon(this.components);
 
-            this.pnlHeader.SuspendLayout();
-            this.tabMain.SuspendLayout();
-            this.tabHosts.SuspendLayout();
-            this.pnlHostsActions.SuspendLayout();
-            this.pnlQuickRestore.SuspendLayout();
-            this.tabBlocker.SuspendLayout();
-            this.pnlBlockInput.SuspendLayout();
-            this.pnlBlockActions.SuspendLayout();
-            this.pnlDohBar.SuspendLayout();
-            this.tabBackups.SuspendLayout();
-            this.pnlBackupMgrActions.SuspendLayout();
-            this.statusStrip.SuspendLayout();
+            this.pnlSidebar.SuspendLayout();
+            this.pnlBrand.SuspendLayout();
+            this.pnlSidebarBottom.SuspendLayout();
+            this.pnlMain.SuspendLayout();
+            this.pnlPageHeader.SuspendLayout();
+            this.pnlPagesHost.SuspendLayout();
+            this.pageHosts.SuspendLayout();
+            this.cardHostsToolbar.SuspendLayout();
+            this.cardHostsEditor.SuspendLayout();
+            this.cardQuickRestore.SuspendLayout();
+            this.pageBlocker.SuspendLayout();
+            this.cardBlockInput.SuspendLayout();
+            this.cardBlockedList.SuspendLayout();
+            this.pnlBlockedListFooter.SuspendLayout();
+            this.cardDohPolicy.SuspendLayout();
+            this.pageBackups.SuspendLayout();
+            this.cardBackupToolbar.SuspendLayout();
+            this.cardBackupList.SuspendLayout();
+            this.cardBackupPreview.SuspendLayout();
+            this.pnlFooter.SuspendLayout();
             this.SuspendLayout();
 
-            // ── Header ───────────────────────────────────────────────────────
-            this.pnlHeader.Dock = DockStyle.Top;
-            this.pnlHeader.Height = 64;
-            this.pnlHeader.BackColor = Color.FromArgb(24, 34, 48);
-            this.pnlHeader.Padding = new Padding(14, 10, 14, 10);
+            // ═════════════════════════════════════════════════════════════════
+            // LEFT SIDEBAR
+            // ═════════════════════════════════════════════════════════════════
+            this.pnlSidebar.Dock = DockStyle.Left;
+            this.pnlSidebar.Width = 220;
+            this.pnlSidebar.BackColor = Color.FromArgb(22, 27, 34);
 
-            this.lblTitle.AutoSize = true;
-            this.lblTitle.Location = new Point(14, 9);
-            this.lblTitle.Font = new Font("Segoe UI", 12.5F, FontStyle.Bold);
-            this.lblTitle.ForeColor = Color.White;
-            this.lblTitle.Text = "Hosts File Recovery & Policy Manager";
+            this.pnlBrand.Dock = DockStyle.Top;
+            this.pnlBrand.Height = 76;
+            this.pnlBrand.Padding = new Padding(20, 18, 16, 10);
 
-            this.lblSubtitle.AutoSize = true;
-            this.lblSubtitle.Location = new Point(15, 36);
-            this.lblSubtitle.Font = new Font("Segoe UI", 8.5F);
-            this.lblSubtitle.ForeColor = Color.FromArgb(176, 194, 212);
-            this.lblSubtitle.Text = "Backup, atomic restore, domain blocking, and browser DNS-over-HTTPS policy control";
+            this.lblBrandTitle.AutoSize = true;
+            this.lblBrandTitle.Location = new Point(20, 18);
+            this.lblBrandTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            this.lblBrandTitle.ForeColor = Color.White;
+            this.lblBrandTitle.Text = "HOSTS GUARD";
 
-            this.lblStatus.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            this.lblStatus.Location = new Point(440, 16);
-            this.lblStatus.Size = new Size(364, 32);
-            this.lblStatus.TextAlign = ContentAlignment.MiddleRight;
-            this.lblStatus.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            this.lblStatus.ForeColor = Color.LightGreen;
-            this.lblStatus.Text = "Starting...";
+            this.lblBrandSub.AutoSize = true;
+            this.lblBrandSub.Location = new Point(21, 43);
+            this.lblBrandSub.Font = new Font("Segoe UI", 8.5F);
+            this.lblBrandSub.ForeColor = Color.FromArgb(139, 148, 158);
+            this.lblBrandSub.Text = "v1.2  •  Administrator";
 
-            this.pnlHeader.Controls.Add(this.lblTitle);
-            this.pnlHeader.Controls.Add(this.lblSubtitle);
-            this.pnlHeader.Controls.Add(this.lblStatus);
+            this.pnlBrand.Controls.Add(this.lblBrandTitle);
+            this.pnlBrand.Controls.Add(this.lblBrandSub);
 
-            // ── TabControl ───────────────────────────────────────────────────
-            this.tabMain.Dock = DockStyle.Fill;
-            this.tabMain.Font = new Font("Segoe UI", 9.5F);
-            this.tabMain.Padding = new Point(12, 5);
-            this.tabMain.Controls.Add(this.tabHosts);
-            this.tabMain.Controls.Add(this.tabBlocker);
-            this.tabMain.Controls.Add(this.tabBackups);
+            this.pnlNavIndicator.Size = new Size(4, 42);
+            this.pnlNavIndicator.Location = new Point(0, 84);
+            this.pnlNavIndicator.BackColor = Color.FromArgb(59, 130, 246);
+
+            StyleNavButton(this.btnNavHosts, "Hosts & Recovery", 84);
+            this.btnNavHosts.Click += (s, e) => SwitchPage(0);
+
+            StyleNavButton(this.btnNavBlocker, "Domain Blocker", 130);
+            this.btnNavBlocker.Click += (s, e) => SwitchPage(1);
+
+            StyleNavButton(this.btnNavBackups, "Backup Manager", 176);
+            this.btnNavBackups.Click += (s, e) => SwitchPage(2);
+
+            this.pnlSidebarBottom.Dock = DockStyle.Bottom;
+            this.pnlSidebarBottom.Height = 128;
+            this.pnlSidebarBottom.Padding = new Padding(16, 10, 16, 16);
+
+            this.lblStatus.Location = new Point(16, 8);
+            this.lblStatus.Size = new Size(188, 62);
+            this.lblStatus.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            this.lblStatus.ForeColor = Color.FromArgb(134, 239, 172);
+            this.lblStatus.Text = "Checking hosts...";
+
+            this.btnHideToTray.Location = new Point(16, 78);
+            this.btnHideToTray.Size = new Size(188, 34);
+            this.btnHideToTray.FlatStyle = FlatStyle.Flat;
+            this.btnHideToTray.BackColor = Color.FromArgb(33, 40, 48);
+            this.btnHideToTray.ForeColor = Color.FromArgb(201, 209, 217);
+            this.btnHideToTray.Font = new Font("Segoe UI", 9F);
+            this.btnHideToTray.FlatAppearance.BorderSize = 1;
+            this.btnHideToTray.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61);
+            this.btnHideToTray.Text = "Hide to System Tray";
+            this.btnHideToTray.Cursor = Cursors.Hand;
+            this.btnHideToTray.Click += this.tsbHideToTray_Click;
+
+            this.pnlSidebarBottom.Controls.Add(this.lblStatus);
+            this.pnlSidebarBottom.Controls.Add(this.btnHideToTray);
+
+            this.pnlSidebar.Controls.Add(this.pnlNavIndicator);
+            this.pnlSidebar.Controls.Add(this.btnNavHosts);
+            this.pnlSidebar.Controls.Add(this.btnNavBlocker);
+            this.pnlSidebar.Controls.Add(this.btnNavBackups);
+            this.pnlSidebar.Controls.Add(this.pnlBrand);
+            this.pnlSidebar.Controls.Add(this.pnlSidebarBottom);
 
             // ═════════════════════════════════════════════════════════════════
-            // TAB 1: Hosts & Recovery
+            // MAIN CANVAS
             // ═════════════════════════════════════════════════════════════════
-            this.tabHosts.Text = "Hosts && Recovery";
-            this.tabHosts.BackColor = Color.FromArgb(248, 249, 251);
-            this.tabHosts.Padding = new Padding(8);
+            this.pnlMain.Dock = DockStyle.Fill;
+            this.pnlMain.BackColor = Color.FromArgb(243, 245, 248);
 
-            this.pnlHostsActions.Dock = DockStyle.Top;
-            this.pnlHostsActions.Height = 44;
-            this.pnlHostsActions.WrapContents = false;
-            this.pnlHostsActions.AutoScroll = true;
-            this.pnlHostsActions.Padding = new Padding(0, 4, 0, 4);
+            this.pnlPageHeader.Dock = DockStyle.Top;
+            this.pnlPageHeader.Height = 68;
+            this.pnlPageHeader.BackColor = Color.White;
+            this.pnlPageHeader.Padding = new Padding(24, 14, 24, 10);
+            this.pnlPageHeader.Paint += DrawBottomDivider;
+
+            this.lblPageTitle.AutoSize = true;
+            this.lblPageTitle.Location = new Point(24, 12);
+            this.lblPageTitle.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
+            this.lblPageTitle.ForeColor = Color.FromArgb(15, 23, 42);
+            this.lblPageTitle.UseMnemonic = false;
+            this.lblPageTitle.Text = "Hosts & Recovery";
+
+            this.lblPageDesc.AutoSize = true;
+            this.lblPageDesc.Location = new Point(25, 39);
+            this.lblPageDesc.Font = new Font("Segoe UI", 9F);
+            this.lblPageDesc.ForeColor = Color.FromArgb(100, 116, 139);
+            this.lblPageDesc.UseMnemonic = false;
+            this.lblPageDesc.Text = "Inspect, edit, back up, and atomically restore your Windows hosts file";
+
+            this.pnlPageHeader.Controls.Add(this.lblPageTitle);
+            this.pnlPageHeader.Controls.Add(this.lblPageDesc);
+
+            // Footer bar
+            this.pnlFooter.Dock = DockStyle.Bottom;
+            this.pnlFooter.Height = 30;
+            this.pnlFooter.BackColor = Color.White;
+            this.pnlFooter.Paint += DrawTopDivider;
+
+            this.lblFooterMsg.AutoSize = false;
+            this.lblFooterMsg.Location = new Point(24, 5);
+            this.lblFooterMsg.Size = new Size(430, 20);
+            this.lblFooterMsg.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            this.lblFooterMsg.Font = new Font("Segoe UI", 8.5F);
+            this.lblFooterMsg.ForeColor = Color.FromArgb(71, 85, 105);
+            this.lblFooterMsg.Text = "Ready";
+
+            this.lblFooterPath.AutoSize = false;
+            this.lblFooterPath.Location = new Point(460, 5);
+            this.lblFooterPath.Size = new Size(256, 20);
+            this.lblFooterPath.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            this.lblFooterPath.TextAlign = ContentAlignment.MiddleRight;
+            this.lblFooterPath.Font = new Font("Consolas", 8F);
+            this.lblFooterPath.ForeColor = Color.FromArgb(148, 163, 184);
+            this.lblFooterPath.Text = @"drivers\etc\hosts";
+
+            this.pnlFooter.Controls.Add(this.lblFooterMsg);
+            this.pnlFooter.Controls.Add(this.lblFooterPath);
+
+            this.pnlPagesHost.Dock = DockStyle.Fill;
+            this.pnlPagesHost.Padding = new Padding(20, 16, 20, 16);
+
+            // ═════════════════════════════════════════════════════════════════
+            // PAGE 1: Hosts & Recovery
+            // ═════════════════════════════════════════════════════════════════
+            this.pageHosts.Dock = DockStyle.Fill;
+
+            this.cardHostsToolbar.Dock = DockStyle.Top;
+            this.cardHostsToolbar.AutoSize = true;
+            this.cardHostsToolbar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            this.cardHostsToolbar.BackColor = Color.White;
+            this.cardHostsToolbar.Padding = new Padding(12, 10, 12, 4);
+            this.cardHostsToolbar.Paint += DrawCardBorder;
+            this.cardHostsToolbar.Resize += InvalidateOnResize;
+
+            var flowHostsLeft = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = true,
+                AutoScroll = false,
+                Margin = new Padding(0)
+            };
 
             this.chkEditMode.Appearance = Appearance.Button;
-            this.chkEditMode.Size = new Size(92, 32);
+            this.chkEditMode.Size = new Size(84, 32);
             this.chkEditMode.Text = "Edit Mode";
             this.chkEditMode.TextAlign = ContentAlignment.MiddleCenter;
             this.chkEditMode.FlatStyle = FlatStyle.Flat;
-            this.chkEditMode.FlatAppearance.BorderColor = Color.FromArgb(190, 198, 208);
-            this.chkEditMode.BackColor = Color.White;
+            this.chkEditMode.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
+            this.chkEditMode.BackColor = Color.FromArgb(248, 250, 252);
+            this.chkEditMode.ForeColor = Color.FromArgb(30, 41, 59);
             this.chkEditMode.Font = new Font("Segoe UI", 9F);
-            this.chkEditMode.Margin = new Padding(0, 0, 6, 0);
+            this.chkEditMode.Margin = new Padding(0, 0, 6, 6);
+            this.chkEditMode.Cursor = Cursors.Hand;
             this.chkEditMode.CheckedChanged += this.chkEditMode_CheckedChanged;
-            this.toolTip.SetToolTip(this.chkEditMode, "Unlock the editor below to manually edit the hosts file");
 
-            StyleButton(this.btnSaveHosts, "Save Changes", 104, Color.FromArgb(22, 130, 76), Color.White);
+            StyleActionBtn(this.btnSaveHosts, "Save", 0, 0, 66, Color.FromArgb(22, 163, 74), Color.White);
             this.btnSaveHosts.Enabled = false;
+            this.btnSaveHosts.Margin = new Padding(0, 0, 6, 6);
             this.btnSaveHosts.Click += this.btnSaveHosts_Click;
-            this.toolTip.SetToolTip(this.btnSaveHosts, "Atomically save manual edits to hosts and flush DNS");
 
-            StyleButton(this.btnBackup, "Back Up", 86, Color.FromArgb(30, 102, 200), Color.White);
+            StyleActionBtn(this.btnBackup, "Back Up", 0, 0, 80, Color.FromArgb(37, 99, 235), Color.White);
+            this.btnBackup.Margin = new Padding(0, 0, 6, 6);
             this.btnBackup.Click += this.btnBackup_Click;
-            this.toolTip.SetToolTip(this.btnBackup, "Save a timestamped snapshot to secured %ProgramData% folder");
 
-            StyleButton(this.btnRestoreDefault, "Restore Default", 114, Color.FromArgb(204, 102, 20), Color.White);
+            StyleActionBtn(this.btnRestoreDefault, "Restore Default", 0, 0, 112, Color.FromArgb(234, 88, 12), Color.White);
+            this.btnRestoreDefault.Margin = new Padding(0, 0, 6, 6);
             this.btnRestoreDefault.Click += this.btnRestoreDefault_Click;
-            this.toolTip.SetToolTip(this.btnRestoreDefault, "Restore Windows factory default hosts file (auto-snapshots current file first)");
 
-            StyleButton(this.btnFlushDns, "Flush DNS", 88, Color.White, Color.FromArgb(35, 45, 58));
+            StyleActionBtn(this.btnFlushDns, "Flush DNS", 0, 0, 82, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnFlushDns.Margin = new Padding(0, 0, 6, 6);
             this.btnFlushDns.Click += this.btnFlushDns_Click;
-            this.toolTip.SetToolTip(this.btnFlushDns, "Clear Windows DNS resolver cache immediately (DnsFlushResolverCache)");
 
-            StyleButton(this.btnToggleReadOnly, "Lock / Unlock", 104, Color.White, Color.FromArgb(35, 45, 58));
+            StyleActionBtn(this.btnToggleReadOnly, "Lock Hosts", 0, 0, 106, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnToggleReadOnly.Margin = new Padding(0, 0, 6, 6);
             this.btnToggleReadOnly.Click += this.btnToggleReadOnly_Click;
-            this.toolTip.SetToolTip(this.btnToggleReadOnly, "Toggle Read-Only protection attribute on the hosts file");
 
-            StyleButton(this.btnOpenHostsFolder, "Open Folder", 96, Color.White, Color.FromArgb(35, 45, 58));
+            StyleActionBtn(this.btnOpenHostsFolder, "Folder", 0, 0, 66, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnOpenHostsFolder.Margin = new Padding(0, 0, 6, 6);
             this.btnOpenHostsFolder.Click += this.btnOpenHostsFolder_Click;
-            this.toolTip.SetToolTip(this.btnOpenHostsFolder, "Open C:\\Windows\\System32\\drivers\\etc in Explorer");
 
-            StyleButton(this.btnRefresh, "Refresh", 78, Color.White, Color.FromArgb(35, 45, 58));
+            StyleActionBtn(this.btnRefresh, "Refresh", 0, 0, 72, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnRefresh.Margin = new Padding(0, 0, 0, 6);
             this.btnRefresh.Click += this.btnRefresh_Click;
 
-            this.pnlHostsActions.Controls.AddRange(new Control[]
+            flowHostsLeft.Controls.AddRange(new Control[]
             {
                 this.chkEditMode, this.btnSaveHosts, this.btnBackup, this.btnRestoreDefault,
                 this.btnFlushDns, this.btnToggleReadOnly, this.btnOpenHostsFolder, this.btnRefresh
             });
+            this.cardHostsToolbar.Controls.Add(flowHostsLeft);
+
+            this.cardHostsEditor.Dock = DockStyle.Fill;
+            this.cardHostsEditor.BackColor = Color.White;
+            this.cardHostsEditor.Padding = new Padding(12);
+            this.cardHostsEditor.Paint += DrawCardBorder;
+            this.cardHostsEditor.Resize += InvalidateOnResize;
 
             this.txtHostsContent.Dock = DockStyle.Fill;
             this.txtHostsContent.Multiline = true;
@@ -211,250 +355,360 @@ namespace frm_hosts_file_recovery
             this.txtHostsContent.ReadOnly = true;
             this.txtHostsContent.Font = new Font("Consolas", 9.5F);
             this.txtHostsContent.WordWrap = false;
-            this.txtHostsContent.BackColor = Color.FromArgb(245, 246, 248);
-            this.txtHostsContent.BorderStyle = BorderStyle.FixedSingle;
+            this.txtHostsContent.BackColor = Color.White;
+            this.txtHostsContent.ForeColor = Color.FromArgb(30, 41, 59);
+            this.txtHostsContent.BorderStyle = BorderStyle.None;
+            this.cardHostsEditor.Controls.Add(this.txtHostsContent);
 
-            this.pnlQuickRestore.Dock = DockStyle.Bottom;
-            this.pnlQuickRestore.Height = 44;
-            this.pnlQuickRestore.Padding = new Padding(0, 8, 0, 0);
+            this.cardQuickRestore.Dock = DockStyle.Bottom;
+            this.cardQuickRestore.Height = 52;
+            this.cardQuickRestore.BackColor = Color.White;
+            this.cardQuickRestore.Padding = new Padding(14, 10, 12, 10);
+            this.cardQuickRestore.Paint += DrawCardBorder;
+            this.cardQuickRestore.Resize += InvalidateOnResize;
 
-            this.lblBackupList.AutoSize = true;
-            this.lblBackupList.Location = new Point(0, 14);
+            this.lblBackupList.Dock = DockStyle.Left;
+            this.lblBackupList.Width = 104;
+            this.lblBackupList.TextAlign = ContentAlignment.MiddleLeft;
             this.lblBackupList.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblBackupList.ForeColor = Color.FromArgb(51, 65, 85);
             this.lblBackupList.Text = "Quick Restore:";
 
-            this.cboBackups.Location = new Point(100, 10);
-            this.cboBackups.Size = new Size(520, 24);
-            this.cboBackups.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            var pnlCboWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 3, 10, 0) };
+            this.cboBackups.Dock = DockStyle.Top;
             this.cboBackups.DropDownStyle = ComboBoxStyle.DropDownList;
             this.cboBackups.Font = new Font("Consolas", 9F);
             this.cboBackups.SelectedIndexChanged += this.cboBackups_SelectedIndexChanged;
+            pnlCboWrap.Controls.Add(this.cboBackups);
 
-            StyleButton(this.btnRestoreSelected, "Restore from Backup", 160, Color.FromArgb(48, 68, 94), Color.White);
-            this.btnRestoreSelected.Location = new Point(628, 8);
-            this.btnRestoreSelected.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            StyleActionBtn(this.btnRestoreSelected, "Restore Selected", 0, 0, 148, Color.FromArgb(15, 23, 42), Color.White);
+            this.btnRestoreSelected.Dock = DockStyle.Right;
             this.btnRestoreSelected.Enabled = false;
             this.btnRestoreSelected.Click += this.btnRestoreSelected_Click;
 
-            this.pnlQuickRestore.Controls.Add(this.lblBackupList);
-            this.pnlQuickRestore.Controls.Add(this.cboBackups);
-            this.pnlQuickRestore.Controls.Add(this.btnRestoreSelected);
+            this.cardQuickRestore.Controls.Add(pnlCboWrap);
+            this.cardQuickRestore.Controls.Add(this.lblBackupList);
+            this.cardQuickRestore.Controls.Add(this.btnRestoreSelected);
 
-            this.tabHosts.Controls.Add(this.txtHostsContent);
-            this.tabHosts.Controls.Add(this.pnlHostsActions);
-            this.tabHosts.Controls.Add(this.pnlQuickRestore);
+            Panel sp1 = Spacer(12);
+            Panel sp2 = Spacer(12);
+            sp2.Dock = DockStyle.Bottom;
+
+            this.pageHosts.Controls.Add(this.cardHostsEditor);
+            this.pageHosts.Controls.Add(sp1);
+            this.pageHosts.Controls.Add(this.cardHostsToolbar);
+            this.pageHosts.Controls.Add(sp2);
+            this.pageHosts.Controls.Add(this.cardQuickRestore);
 
             // ═════════════════════════════════════════════════════════════════
-            // TAB 2: Domain Blocker & DoH Policy
+            // PAGE 2: Domain Blocker & DoH
             // ═════════════════════════════════════════════════════════════════
-            this.tabBlocker.Text = "Domain Blocker && DoH";
-            this.tabBlocker.BackColor = Color.FromArgb(248, 249, 251);
-            this.tabBlocker.Padding = new Padding(8);
+            this.pageBlocker.Dock = DockStyle.Fill;
+            this.pageBlocker.Visible = false;
 
-            this.pnlBlockInput.Dock = DockStyle.Top;
-            this.pnlBlockInput.Height = 76;
+            this.cardBlockInput.Dock = DockStyle.Top;
+            this.cardBlockInput.Height = 80;
+            this.cardBlockInput.BackColor = Color.White;
+            this.cardBlockInput.Padding = new Padding(14, 10, 14, 10);
+            this.cardBlockInput.Paint += DrawCardBorder;
+            this.cardBlockInput.Resize += InvalidateOnResize;
 
-            this.lblDomainInput.AutoSize = true;
-            this.lblDomainInput.Location = new Point(0, 4);
+            this.lblDomainInput.Dock = DockStyle.Top;
+            this.lblDomainInput.Height = 22;
             this.lblDomainInput.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            this.lblDomainInput.Text = "Add domain to block (e.g. facebook.com):";
+            this.lblDomainInput.ForeColor = Color.FromArgb(51, 65, 85);
+            this.lblDomainInput.UseMnemonic = false;
+            this.lblDomainInput.Text = "Block domain(s) (e.g. facebook.com, tiktok.com):";
 
-            this.txtDomainInput.Location = new Point(0, 28);
-            this.txtDomainInput.Size = new Size(320, 25);
-            this.txtDomainInput.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            this.txtDomainInput.Font = new Font("Consolas", 9.5F);
+            var pnlBlockRow = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0) };
+
+            var pnlTxtWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 10, 0) };
+            this.txtDomainInput.Dock = DockStyle.Top;
+            this.txtDomainInput.Font = new Font("Consolas", 10F);
+            this.txtDomainInput.BorderStyle = BorderStyle.FixedSingle;
             this.txtDomainInput.KeyDown += this.txtDomainInput_KeyDown;
+            pnlTxtWrap.Controls.Add(this.txtDomainInput);
+
+            var flowBlockBtns = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                WrapContents = false,
+                Margin = new Padding(0)
+            };
 
             this.chkAutoWww.AutoSize = true;
-            this.chkAutoWww.Location = new Point(328, 31);
-            this.chkAutoWww.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             this.chkAutoWww.Checked = true;
             this.chkAutoWww.Font = new Font("Segoe UI", 8.5F);
             this.chkAutoWww.Text = "+ www.";
-            this.toolTip.SetToolTip(this.chkAutoWww, "Automatically include www.<domain> when blocking");
+            this.chkAutoWww.Margin = new Padding(0, 7, 8, 0);
 
-            StyleButton(this.btnBlockDomain, "Block Domain", 112, Color.FromArgb(190, 46, 56), Color.White);
-            this.btnBlockDomain.Location = new Point(394, 25);
-            this.btnBlockDomain.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            StyleActionBtn(this.btnBlockDomain, "Block", 0, 0, 74, Color.FromArgb(220, 38, 38), Color.White);
+            this.btnBlockDomain.Margin = new Padding(0, 0, 6, 0);
             this.btnBlockDomain.Click += this.btnBlockDomain_Click;
 
-            StyleButton(this.btnImportTxt, "Import .txt...", 108, Color.FromArgb(30, 102, 200), Color.White);
-            this.btnImportTxt.Location = new Point(514, 25);
-            this.btnImportTxt.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            this.btnImportTxt.Click += this.btnImportTxt_Click;
-            this.toolTip.SetToolTip(this.btnImportTxt, "Import domains from a .txt file (# comments supported, UTF-8 or ANSI)");
+            StyleActionBtn(this.btnTestDns, "Test DNS", 0, 0, 82, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnTestDns.Margin = new Padding(0, 0, 6, 0);
+            this.btnTestDns.Click += this.btnTestDns_Click;
 
-            StyleButton(this.btnExportTxt, "Export .txt...", 104, Color.White, Color.FromArgb(35, 45, 58));
-            this.btnExportTxt.Location = new Point(630, 25);
-            this.btnExportTxt.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            StyleActionBtn(this.btnPresets, "Presets ▼", 0, 0, 88, Color.FromArgb(15, 23, 42), Color.White);
+            this.btnPresets.Margin = new Padding(0, 0, 6, 0);
+            this.btnPresets.Click += this.btnPresets_Click;
+
+            StyleActionBtn(this.btnImportTxt, "Import .txt", 0, 0, 92, Color.FromArgb(37, 99, 235), Color.White);
+            this.btnImportTxt.Margin = new Padding(0, 0, 6, 0);
+            this.btnImportTxt.Click += this.btnImportTxt_Click;
+
+            StyleActionBtn(this.btnExportTxt, "Export .txt", 0, 0, 92, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnExportTxt.Margin = new Padding(0);
             this.btnExportTxt.Click += this.btnExportTxt_Click;
 
-            this.lblBlockedHeader.AutoSize = true;
-            this.lblBlockedHeader.Location = new Point(0, 56);
-            this.lblBlockedHeader.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
-            this.lblBlockedHeader.ForeColor = Color.FromArgb(70, 82, 96);
-            this.lblBlockedHeader.Text = "Currently blocked domains in hosts (0):";
-
-            this.pnlBlockInput.Controls.AddRange(new Control[]
+            flowBlockBtns.Controls.AddRange(new Control[]
             {
-                this.lblDomainInput, this.txtDomainInput, this.chkAutoWww,
-                this.btnBlockDomain, this.btnImportTxt, this.btnExportTxt, this.lblBlockedHeader
+                this.chkAutoWww, this.btnBlockDomain, this.btnTestDns, this.btnPresets, this.btnImportTxt, this.btnExportTxt
             });
+
+            var mnuPresetSocial = new ToolStripMenuItem("Social Media (Facebook, TikTok, Instagram, X)");
+            mnuPresetSocial.Click += (s, e) => ApplyPreset("Social Media", new[] { "facebook.com", "fb.com", "instagram.com", "tiktok.com", "threads.net", "x.com", "twitter.com" });
+            var mnuPresetVideo = new ToolStripMenuItem("Video & Streaming (YouTube, Twitch, Netflix)");
+            mnuPresetVideo.Click += (s, e) => ApplyPreset("Video & Streaming", new[] { "youtube.com", "youtu.be", "twitch.tv", "netflix.com" });
+            var mnuPresetChat = new ToolStripMenuItem("Messaging & Chat (Zalo, Discord, WhatsApp)");
+            mnuPresetChat.Click += (s, e) => ApplyPreset("Messaging & Chat", new[] { "zalo.me", "chat.zalo.me", "discord.com", "web.whatsapp.com" });
+            var mnuPresetGames = new ToolStripMenuItem("Gaming Portals (GameVui, TroChoiViet, Y8, Poki)");
+            mnuPresetGames.Click += (s, e) => ApplyPreset("Gaming Portals", new[] { "gamevui.vn", "trochoiviet.com", "y8.com", "poki.com" });
+            this.presetsMenu.Items.AddRange(new ToolStripItem[] { mnuPresetSocial, mnuPresetVideo, mnuPresetChat, mnuPresetGames });
+
+            pnlBlockRow.Controls.Add(pnlTxtWrap);
+            pnlBlockRow.Controls.Add(flowBlockBtns);
+
+            this.cardBlockInput.Controls.Add(pnlBlockRow);
+            this.cardBlockInput.Controls.Add(this.lblDomainInput);
+
+            this.cardBlockedList.Dock = DockStyle.Fill;
+            this.cardBlockedList.BackColor = Color.White;
+            this.cardBlockedList.Padding = new Padding(14, 12, 14, 12);
+            this.cardBlockedList.Paint += DrawCardBorder;
+            this.cardBlockedList.Resize += InvalidateOnResize;
+
+            var pnlBlockedHeaderRow = new Panel { Dock = DockStyle.Top, Height = 28, Padding = new Padding(0, 0, 0, 4) };
+
+            this.lblBlockedHeader.Dock = DockStyle.Fill;
+            this.lblBlockedHeader.TextAlign = ContentAlignment.MiddleLeft;
+            this.lblBlockedHeader.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblBlockedHeader.ForeColor = Color.FromArgb(51, 65, 85);
+            this.lblBlockedHeader.UseMnemonic = false;
+            this.lblBlockedHeader.Text = "Blocked domains in hosts (0):";
+
+            var pnlFilterWrap = new Panel { Dock = DockStyle.Right, Width = 220 };
+            var lblFilter = new Label
+            {
+                Dock = DockStyle.Left,
+                Width = 44,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Font = new Font("Segoe UI", 8.5F),
+                ForeColor = Color.FromArgb(100, 116, 139),
+                Text = "Filter:"
+            };
+            this.txtBlockFilter.Dock = DockStyle.Fill;
+            this.txtBlockFilter.Font = new Font("Consolas", 9F);
+            this.txtBlockFilter.BorderStyle = BorderStyle.FixedSingle;
+            this.txtBlockFilter.TextChanged += this.txtBlockFilter_TextChanged;
+            pnlFilterWrap.Controls.Add(this.txtBlockFilter);
+            pnlFilterWrap.Controls.Add(lblFilter);
+
+            pnlBlockedHeaderRow.Controls.Add(this.lblBlockedHeader);
+            pnlBlockedHeaderRow.Controls.Add(pnlFilterWrap);
 
             this.lstBlockedDomains.Dock = DockStyle.Fill;
             this.lstBlockedDomains.Font = new Font("Consolas", 9.5F);
             this.lstBlockedDomains.SelectionMode = SelectionMode.MultiExtended;
-            this.lstBlockedDomains.BorderStyle = BorderStyle.FixedSingle;
+            this.lstBlockedDomains.BorderStyle = BorderStyle.None;
 
-            this.pnlBlockActions.Dock = DockStyle.Bottom;
-            this.pnlBlockActions.Height = 90;
-            this.pnlBlockActions.Padding = new Padding(0, 8, 0, 0);
+            this.pnlBlockedListFooter.Dock = DockStyle.Bottom;
+            this.pnlBlockedListFooter.Height = 42;
+            this.pnlBlockedListFooter.Padding = new Padding(0, 8, 0, 0);
 
-            StyleButton(this.btnSelectAllBlocked, "Select All", 96, Color.White, Color.FromArgb(35, 45, 58));
-            this.btnSelectAllBlocked.Location = new Point(0, 8);
+            StyleActionBtn(this.btnSelectAllBlocked, "Select All", 0, 8, 92, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
             this.btnSelectAllBlocked.Click += this.btnSelectAllBlocked_Click;
 
-            StyleButton(this.btnUnblockSelected, "Unblock Selected", 132, Color.FromArgb(22, 130, 76), Color.White);
-            this.btnUnblockSelected.Location = new Point(104, 8);
+            StyleActionBtn(this.btnUnblockSelected, "Unblock Selected", 98, 8, 132, Color.FromArgb(22, 163, 74), Color.White);
             this.btnUnblockSelected.Click += this.btnUnblockSelected_Click;
 
-            StyleButton(this.btnUnblockAll, "Unblock All", 110, Color.FromArgb(204, 102, 20), Color.White);
-            this.btnUnblockAll.Location = new Point(244, 8);
+            StyleActionBtn(this.btnUnblockAll, "Unblock All", 236, 8, 104, Color.FromArgb(234, 88, 12), Color.White);
             this.btnUnblockAll.Click += this.btnUnblockAll_Click;
 
-            this.pnlDohBar.Location = new Point(0, 48);
-            this.pnlDohBar.Size = new Size(788, 38);
-            this.pnlDohBar.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            this.pnlDohBar.BackColor = Color.FromArgb(236, 240, 246);
-            this.pnlDohBar.BorderStyle = BorderStyle.FixedSingle;
+            StyleActionBtn(this.btnToggleSafeSearch, "Enable SafeSearch", 346, 8, 150, Color.FromArgb(15, 118, 110), Color.White);
+            this.btnToggleSafeSearch.Click += this.btnToggleSafeSearch_Click;
 
-            this.lblDohStatus.AutoSize = false;
-            this.lblDohStatus.Location = new Point(8, 7);
-            this.lblDohStatus.Size = new Size(430, 22);
-            this.lblDohStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            this.lblDohStatus.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
-            this.lblDohStatus.TextAlign = ContentAlignment.MiddleLeft;
-            this.lblDohStatus.Text = "Browser DoH Policy: Checking...";
+            this.pnlBlockedListFooter.Controls.AddRange(new Control[]
+            {
+                this.btnSelectAllBlocked, this.btnUnblockSelected, this.btnUnblockAll, this.btnToggleSafeSearch
+            });
 
-            StyleButton(this.btnEnforceDohOff, "Disable Browser DoH", 156, Color.FromArgb(48, 68, 94), Color.White);
-            this.btnEnforceDohOff.Height = 28;
-            this.btnEnforceDohOff.Location = new Point(450, 4);
-            this.btnEnforceDohOff.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            this.cardBlockedList.Controls.Add(this.lstBlockedDomains);
+            this.cardBlockedList.Controls.Add(pnlBlockedHeaderRow);
+            this.cardBlockedList.Controls.Add(this.pnlBlockedListFooter);
+
+            this.cardDohPolicy.Dock = DockStyle.Bottom;
+            this.cardDohPolicy.Height = 70;
+            this.cardDohPolicy.BackColor = Color.White;
+            this.cardDohPolicy.Padding = new Padding(14, 12, 14, 12);
+            this.cardDohPolicy.Paint += DrawCardBorder;
+            this.cardDohPolicy.Resize += InvalidateOnResize;
+
+            var pnlDohLeft = new Panel { Dock = DockStyle.Fill };
+
+            this.lblDohTitle.Dock = DockStyle.Top;
+            this.lblDohTitle.Height = 22;
+            this.lblDohTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblDohTitle.ForeColor = Color.FromArgb(15, 23, 42);
+            this.lblDohTitle.UseMnemonic = false;
+            this.lblDohTitle.Text = "Browser DNS-over-HTTPS (DoH) & URLBlocklist Policy";
+
+            this.lblDohStatus.Dock = DockStyle.Fill;
+            this.lblDohStatus.Font = new Font("Segoe UI", 8.5F);
+            this.lblDohStatus.UseMnemonic = false;
+            this.lblDohStatus.Text = "Checking...";
+
+            pnlDohLeft.Controls.Add(this.lblDohStatus);
+            pnlDohLeft.Controls.Add(this.lblDohTitle);
+
+            var flowDohBtns = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                WrapContents = false,
+                Padding = new Padding(0, 6, 0, 0),
+                Margin = new Padding(0)
+            };
+
+            StyleActionBtn(this.btnEnforceDohOff, "Disable Browser DoH", 0, 0, 148, Color.FromArgb(15, 23, 42), Color.White);
+            this.btnEnforceDohOff.Margin = new Padding(0, 0, 6, 0);
             this.btnEnforceDohOff.Click += this.btnEnforceDohOff_Click;
-            this.toolTip.SetToolTip(this.btnEnforceDohOff, "Disable DNS-over-HTTPS in Chrome/Edge/CocCoc/Brave/Firefox so hosts blocking works reliably");
 
-            StyleButton(this.btnResetDoh, "Reset Browser Policies", 164, Color.White, Color.FromArgb(35, 45, 58));
-            this.btnResetDoh.Height = 28;
-            this.btnResetDoh.Location = new Point(614, 4);
-            this.btnResetDoh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            StyleActionBtn(this.btnResetDoh, "Reset Policies", 0, 0, 114, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnResetDoh.Margin = new Padding(0);
             this.btnResetDoh.Click += this.btnResetDoh_Click;
-            this.toolTip.SetToolTip(this.btnResetDoh, "Remove DoH policy overrides from Chrome/Edge/CocCoc/Brave/Firefox");
 
-            this.pnlDohBar.Controls.AddRange(new Control[]
-            {
-                this.lblDohStatus, this.btnEnforceDohOff, this.btnResetDoh
-            });
+            flowDohBtns.Controls.Add(this.btnEnforceDohOff);
+            flowDohBtns.Controls.Add(this.btnResetDoh);
 
-            this.pnlBlockActions.Controls.AddRange(new Control[]
-            {
-                this.btnSelectAllBlocked, this.btnUnblockSelected, this.btnUnblockAll, this.pnlDohBar
-            });
+            this.cardDohPolicy.Controls.Add(pnlDohLeft);
+            this.cardDohPolicy.Controls.Add(flowDohBtns);
 
-            this.tabBlocker.Controls.Add(this.lstBlockedDomains);
-            this.tabBlocker.Controls.Add(this.pnlBlockInput);
-            this.tabBlocker.Controls.Add(this.pnlBlockActions);
+            Panel sp3 = Spacer(12);
+            Panel sp4 = Spacer(12);
+            sp4.Dock = DockStyle.Bottom;
+
+            this.pageBlocker.Controls.Add(this.cardBlockedList);
+            this.pageBlocker.Controls.Add(sp3);
+            this.pageBlocker.Controls.Add(this.cardBlockInput);
+            this.pageBlocker.Controls.Add(sp4);
+            this.pageBlocker.Controls.Add(this.cardDohPolicy);
 
             // ═════════════════════════════════════════════════════════════════
-            // TAB 3: Backup Manager
+            // PAGE 3: Backup Manager
             // ═════════════════════════════════════════════════════════════════
-            this.tabBackups.Text = "Backup Manager";
-            this.tabBackups.BackColor = Color.FromArgb(248, 249, 251);
-            this.tabBackups.Padding = new Padding(8);
+            this.pageBackups.Dock = DockStyle.Fill;
+            this.pageBackups.Visible = false;
 
-            this.pnlBackupMgrActions.Dock = DockStyle.Top;
-            this.pnlBackupMgrActions.Height = 44;
-            this.pnlBackupMgrActions.Padding = new Padding(0, 4, 0, 4);
+            this.cardBackupToolbar.Dock = DockStyle.Top;
+            this.cardBackupToolbar.Height = 52;
+            this.cardBackupToolbar.BackColor = Color.White;
+            this.cardBackupToolbar.Paint += DrawCardBorder;
 
-            StyleButton(this.btnMgrBackupNow, "Create Backup Now", 142, Color.FromArgb(30, 102, 200), Color.White);
+            StyleActionBtn(this.btnMgrBackupNow, "Create Backup", 12, 10, 120, Color.FromArgb(37, 99, 235), Color.White);
             this.btnMgrBackupNow.Click += this.btnBackup_Click;
 
-            StyleButton(this.btnMgrRestore, "Restore Selected", 128, Color.FromArgb(22, 130, 76), Color.White);
+            StyleActionBtn(this.btnMgrRestore, "Restore Selected", 138, 10, 126, Color.FromArgb(22, 163, 74), Color.White);
             this.btnMgrRestore.Enabled = false;
             this.btnMgrRestore.Click += this.btnMgrRestore_Click;
 
-            StyleButton(this.btnMgrDelete, "Delete Selected", 122, Color.FromArgb(190, 46, 56), Color.White);
+            StyleActionBtn(this.btnMgrCompare, "Compare with Current", 270, 10, 156, Color.FromArgb(15, 23, 42), Color.White);
+            this.btnMgrCompare.Enabled = false;
+            this.btnMgrCompare.Click += this.btnMgrCompare_Click;
+
+            StyleActionBtn(this.btnMgrDelete, "Delete Selected", 432, 10, 118, Color.FromArgb(220, 38, 38), Color.White);
             this.btnMgrDelete.Enabled = false;
             this.btnMgrDelete.Click += this.btnMgrDelete_Click;
 
-            StyleButton(this.btnMgrOpenFolder, "Open Backups Folder", 150, Color.White, Color.FromArgb(35, 45, 58));
+            StyleActionBtn(this.btnMgrOpenFolder, "Open Folder", 556, 10, 104, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
             this.btnMgrOpenFolder.Click += this.btnMgrOpenFolder_Click;
 
-            this.pnlBackupMgrActions.Controls.AddRange(new Control[]
+            this.cardBackupToolbar.Controls.AddRange(new Control[]
             {
-                this.btnMgrBackupNow, this.btnMgrRestore, this.btnMgrDelete, this.btnMgrOpenFolder
+                this.btnMgrBackupNow, this.btnMgrRestore, this.btnMgrCompare, this.btnMgrDelete, this.btnMgrOpenFolder
             });
 
+            this.cardBackupList.Dock = DockStyle.Fill;
+            this.cardBackupList.BackColor = Color.White;
+            this.cardBackupList.Padding = new Padding(10);
+            this.cardBackupList.Paint += DrawCardBorder;
+
             this.colBakName.Text = "Backup File";
-            this.colBakName.Width = 360;
+            this.colBakName.Width = 340;
             this.colBakDate.Text = "Modified";
-            this.colBakDate.Width = 180;
+            this.colBakDate.Width = 170;
             this.colBakSize.Text = "Size";
-            this.colBakSize.Width = 110;
+            this.colBakSize.Width = 90;
 
             this.lvBackups.Dock = DockStyle.Fill;
             this.lvBackups.View = View.Details;
             this.lvBackups.FullRowSelect = true;
             this.lvBackups.GridLines = true;
             this.lvBackups.MultiSelect = false;
+            this.lvBackups.BorderStyle = BorderStyle.None;
             this.lvBackups.Font = new Font("Consolas", 9F);
             this.lvBackups.Columns.AddRange(new ColumnHeader[] { this.colBakName, this.colBakDate, this.colBakSize });
             this.lvBackups.SelectedIndexChanged += this.lvBackups_SelectedIndexChanged;
+            this.cardBackupList.Controls.Add(this.lvBackups);
 
-            this.lblPreviewHeader.Dock = DockStyle.Bottom;
-            this.lblPreviewHeader.Height = 24;
-            this.lblPreviewHeader.TextAlign = ContentAlignment.BottomLeft;
-            this.lblPreviewHeader.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
-            this.lblPreviewHeader.ForeColor = Color.FromArgb(70, 82, 96);
-            this.lblPreviewHeader.Text = "Selected backup preview:";
+            this.cardBackupPreview.Dock = DockStyle.Bottom;
+            this.cardBackupPreview.Height = 180;
+            this.cardBackupPreview.BackColor = Color.White;
+            this.cardBackupPreview.Padding = new Padding(12);
+            this.cardBackupPreview.Paint += DrawCardBorder;
 
-            this.txtBackupPreview.Dock = DockStyle.Bottom;
-            this.txtBackupPreview.Height = 160;
+            this.lblPreviewHeader.Dock = DockStyle.Top;
+            this.lblPreviewHeader.Height = 22;
+            this.lblPreviewHeader.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblPreviewHeader.ForeColor = Color.FromArgb(51, 65, 85);
+            this.lblPreviewHeader.Text = "Backup Preview";
+
+            this.txtBackupPreview.Dock = DockStyle.Fill;
             this.txtBackupPreview.Multiline = true;
             this.txtBackupPreview.ReadOnly = true;
             this.txtBackupPreview.ScrollBars = ScrollBars.Both;
             this.txtBackupPreview.WordWrap = false;
+            this.txtBackupPreview.BorderStyle = BorderStyle.None;
+            this.txtBackupPreview.BackColor = Color.White;
             this.txtBackupPreview.Font = new Font("Consolas", 9F);
-            this.txtBackupPreview.BackColor = Color.FromArgb(245, 246, 248);
-            this.txtBackupPreview.BorderStyle = BorderStyle.FixedSingle;
 
-            this.tabBackups.Controls.Add(this.lvBackups);
-            this.tabBackups.Controls.Add(this.pnlBackupMgrActions);
-            this.tabBackups.Controls.Add(this.lblPreviewHeader);
-            this.tabBackups.Controls.Add(this.txtBackupPreview);
+            this.cardBackupPreview.Controls.Add(this.txtBackupPreview);
+            this.cardBackupPreview.Controls.Add(this.lblPreviewHeader);
 
-            // ── StatusStrip ──────────────────────────────────────────────────
-            this.tslAdmin.Text = "Administrator";
-            this.tslAdmin.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
-            this.tslAdmin.ForeColor = Color.FromArgb(22, 130, 76);
+            Panel sp5 = Spacer(12);
+            Panel sp6 = Spacer(12);
+            sp6.Dock = DockStyle.Bottom;
 
-            this.tslMessage.Spring = true;
-            this.tslMessage.TextAlign = ContentAlignment.MiddleLeft;
-            this.tslMessage.Text = "Ready";
+            this.pageBackups.Controls.Add(this.cardBackupList);
+            this.pageBackups.Controls.Add(sp5);
+            this.pageBackups.Controls.Add(this.cardBackupToolbar);
+            this.pageBackups.Controls.Add(sp6);
+            this.pageBackups.Controls.Add(this.cardBackupPreview);
 
-            this.tslPath.Text = @"C:\Windows\System32\drivers\etc\hosts";
-            this.tslPath.ForeColor = Color.DimGray;
+            this.pnlPagesHost.Controls.Add(this.pageHosts);
+            this.pnlPagesHost.Controls.Add(this.pageBlocker);
+            this.pnlPagesHost.Controls.Add(this.pageBackups);
 
-            this.tsbHideToTray.Text = "Hide to Tray";
-            this.tsbHideToTray.ToolTipText = "Minimize window to the system tray";
-            this.tsbHideToTray.Click += this.tsbHideToTray_Click;
+            this.pnlMain.Controls.Add(this.pnlPagesHost);
+            this.pnlMain.Controls.Add(this.pnlPageHeader);
+            this.pnlMain.Controls.Add(this.pnlFooter);
 
-            this.statusStrip.Items.AddRange(new ToolStripItem[]
-            {
-                this.tslAdmin, new ToolStripSeparator(), this.tslMessage, new ToolStripSeparator(), this.tslPath, new ToolStripSeparator(), this.tsbHideToTray
-            });
-
-            // ── System Tray ──────────────────────────────────────────────────
-            this.mnuTrayOpen.Text = "Open Window";
+            // ═════════════════════════════════════════════════════════════════
+            // SYSTEM TRAY
+            // ═════════════════════════════════════════════════════════════════
+            this.mnuTrayOpen.Text = "Open Hosts Guard";
             this.mnuTrayOpen.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             this.mnuTrayOpen.Click += this.mnuTrayOpen_Click;
 
@@ -482,66 +736,177 @@ namespace frm_hosts_file_recovery
             this.trayIcon.Visible = true;
             this.trayIcon.DoubleClick += this.mnuTrayOpen_Click;
 
-            // ── Form1 ────────────────────────────────────────────────────────
+            // ═════════════════════════════════════════════════════════════════
+            // TOOLTIPS
+            // ═════════════════════════════════════════════════════════════════
+            this.toolTip.SetToolTip(this.btnNavHosts, "View, edit, back up, and restore the Windows hosts file");
+            this.toolTip.SetToolTip(this.btnNavBlocker, "Block/unblock domains, import/export .txt lists, and manage browser DoH");
+            this.toolTip.SetToolTip(this.btnNavBackups, "Manage saved .bak snapshots in %ProgramData%");
+            this.toolTip.SetToolTip(this.btnHideToTray, "Minimize Hosts Guard to the system tray");
+
+            this.toolTip.SetToolTip(this.chkEditMode, "Unlock the editor below to manually edit the hosts file");
+            this.toolTip.SetToolTip(this.btnSaveHosts, "Atomically save manual edits to hosts and flush DNS cache");
+            this.toolTip.SetToolTip(this.btnBackup, "Create a timestamped backup snapshot in secured %ProgramData%");
+            this.toolTip.SetToolTip(this.btnRestoreDefault, "Restore Windows default hosts (auto-snapshots current file first)");
+            this.toolTip.SetToolTip(this.btnFlushDns, "Flush Windows DNS resolver cache immediately (DnsFlushResolverCache)");
+            this.toolTip.SetToolTip(this.btnToggleReadOnly, "Toggle Read-Only protection attribute on the hosts file");
+            this.toolTip.SetToolTip(this.btnOpenHostsFolder, "Open C:\\Windows\\System32\\drivers\\etc in Explorer");
+            this.toolTip.SetToolTip(this.btnRefresh, "Reload hosts file, backup list, and browser policy status");
+            this.toolTip.SetToolTip(this.cboBackups, "Select a backup snapshot to restore");
+            this.toolTip.SetToolTip(this.btnRestoreSelected, "Restore hosts from the selected backup (auto-snapshots current file first)");
+
+            this.toolTip.SetToolTip(this.txtDomainInput, "Enter one or more domains separated by commas or semicolons, then press Enter");
+            this.toolTip.SetToolTip(this.chkAutoWww, "Automatically include www.<domain> when blocking root domains");
+            this.toolTip.SetToolTip(this.btnBlockDomain, "Add 0.0.0.0 entries for the entered domain(s) and flush DNS");
+            this.toolTip.SetToolTip(this.btnTestDns, "Test how Windows currently resolves the entered or selected domain");
+            this.toolTip.SetToolTip(this.btnPresets, "Quickly block common categories (Social Media, Video, Chat, Gaming)");
+            this.toolTip.SetToolTip(this.txtBlockFilter, "Filter the blocked domains list in real time");
+            this.toolTip.SetToolTip(this.btnImportTxt, "Import domains from .txt file(s) (# comments supported, UTF-8 or ANSI)");
+            this.toolTip.SetToolTip(this.btnExportTxt, "Export currently blocked domains to a .txt file");
+            this.toolTip.SetToolTip(this.lstBlockedDomains, "Select domains to unblock (Ctrl/Shift for multi-select)");
+            this.toolTip.SetToolTip(this.btnSelectAllBlocked, "Select all blocked domains in the list");
+            this.toolTip.SetToolTip(this.btnUnblockSelected, "Remove selected domains from hosts and flush DNS");
+            this.toolTip.SetToolTip(this.btnUnblockAll, "Remove all blocked domain entries from hosts");
+            this.toolTip.SetToolTip(this.btnToggleSafeSearch, "Enforce or disable SafeSearch for Google & Bing via hosts");
+            this.toolTip.SetToolTip(this.btnEnforceDohOff, "Disable DNS-over-HTTPS in Chrome, Edge, CocCoc, Brave & Firefox so hosts is respected");
+            this.toolTip.SetToolTip(this.btnResetDoh, "Remove DoH and URLBlocklist policy overrides from supported browsers");
+
+            this.toolTip.SetToolTip(this.btnMgrBackupNow, "Create a new timestamped backup of the current hosts file");
+            this.toolTip.SetToolTip(this.btnMgrRestore, "Restore hosts from the selected backup file");
+            this.toolTip.SetToolTip(this.btnMgrCompare, "Compare the selected backup against the current hosts file");
+            this.toolTip.SetToolTip(this.btnMgrDelete, "Permanently delete the selected backup file");
+            this.toolTip.SetToolTip(this.btnMgrOpenFolder, "Open %ProgramData%\\HostsFileRecoveryTool\\Backups in Explorer");
+
+            // ═════════════════════════════════════════════════════════════════
+            // FORM
+            // ═════════════════════════════════════════════════════════════════
             this.AutoScaleDimensions = new SizeF(6F, 13F);
             this.AutoScaleMode = AutoScaleMode.Font;
-            this.ClientSize = new Size(820, 560);
-            this.MinimumSize = new Size(760, 520);
+            this.ClientSize = new Size(1060, 640);
+            this.MinimumSize = new Size(880, 560);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Name = "Form1";
-            this.Text = "Hosts File Recovery & Policy Manager";
-            this.Controls.Add(this.tabMain);
-            this.Controls.Add(this.pnlHeader);
-            this.Controls.Add(this.statusStrip);
+            this.Text = "Hosts Guard — Recovery & Policy Manager";
+            this.Controls.Add(this.pnlMain);
+            this.Controls.Add(this.pnlSidebar);
 
-            this.pnlHeader.ResumeLayout(false);
-            this.pnlHeader.PerformLayout();
-            this.tabMain.ResumeLayout(false);
-            this.tabHosts.ResumeLayout(false);
-            this.pnlHostsActions.ResumeLayout(false);
-            this.pnlQuickRestore.ResumeLayout(false);
-            this.pnlQuickRestore.PerformLayout();
-            this.tabBlocker.ResumeLayout(false);
-            this.pnlBlockInput.ResumeLayout(false);
-            this.pnlBlockInput.PerformLayout();
-            this.pnlBlockActions.ResumeLayout(false);
-            this.pnlDohBar.ResumeLayout(false);
-            this.tabBackups.ResumeLayout(false);
-            this.pnlBackupMgrActions.ResumeLayout(false);
-            this.statusStrip.ResumeLayout(false);
-            this.statusStrip.PerformLayout();
+            this.pnlSidebar.ResumeLayout(false);
+            this.pnlBrand.ResumeLayout(false);
+            this.pnlBrand.PerformLayout();
+            this.pnlSidebarBottom.ResumeLayout(false);
+            this.pnlMain.ResumeLayout(false);
+            this.pnlPageHeader.ResumeLayout(false);
+            this.pnlPageHeader.PerformLayout();
+            this.pnlPagesHost.ResumeLayout(false);
+            this.pageHosts.ResumeLayout(false);
+            this.cardHostsToolbar.ResumeLayout(false);
+            this.cardHostsEditor.ResumeLayout(false);
+            this.cardHostsEditor.PerformLayout();
+            this.cardQuickRestore.ResumeLayout(false);
+            this.cardQuickRestore.PerformLayout();
+            this.pageBlocker.ResumeLayout(false);
+            this.cardBlockInput.ResumeLayout(false);
+            this.cardBlockInput.PerformLayout();
+            this.cardBlockedList.ResumeLayout(false);
+            this.pnlBlockedListFooter.ResumeLayout(false);
+            this.cardDohPolicy.ResumeLayout(false);
+            this.cardDohPolicy.PerformLayout();
+            this.pageBackups.ResumeLayout(false);
+            this.cardBackupToolbar.ResumeLayout(false);
+            this.cardBackupList.ResumeLayout(false);
+            this.cardBackupPreview.ResumeLayout(false);
+            this.cardBackupPreview.PerformLayout();
+            this.pnlFooter.ResumeLayout(false);
             this.ResumeLayout(false);
-            this.PerformLayout();
         }
 
-        private static void StyleButton(Button btn, string text, int width, Color backColor, Color foreColor)
+        private static Panel Spacer(int height)
+        {
+            return new Panel { Dock = DockStyle.Top, Height = height, BackColor = Color.Transparent };
+        }
+
+        private static void StyleNavButton(Button btn, string text, int top)
+        {
+            btn.Location = new Point(0, top);
+            btn.Size = new Size(220, 42);
+            btn.FlatStyle = FlatStyle.Flat;
+            btn.FlatAppearance.BorderSize = 0;
+            btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(33, 40, 48);
+            btn.BackColor = Color.FromArgb(22, 27, 34);
+            btn.ForeColor = Color.FromArgb(177, 186, 196);
+            btn.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular);
+            btn.UseMnemonic = false;
+            btn.Text = text;
+            btn.TextAlign = ContentAlignment.MiddleLeft;
+            btn.Padding = new Padding(22, 0, 0, 0);
+            btn.Cursor = Cursors.Hand;
+        }
+
+        private static void StyleActionBtn(Button btn, string text, int x, int y, int width, Color backColor, Color foreColor)
         {
             btn.Text = text;
+            btn.Location = new Point(x, y);
             btn.Size = new Size(width, 32);
             btn.FlatStyle = FlatStyle.Flat;
             btn.BackColor = backColor;
             btn.ForeColor = foreColor;
-            btn.Font = new Font("Segoe UI", 9F, backColor == Color.White ? FontStyle.Regular : FontStyle.Bold);
-            btn.FlatAppearance.BorderSize = backColor == Color.White ? 1 : 0;
-            btn.FlatAppearance.BorderColor = Color.FromArgb(190, 198, 208);
-            btn.Margin = new Padding(0, 0, 6, 0);
+            bool isLight = backColor.R > 220 && backColor.G > 220 && backColor.B > 220;
+            btn.Font = new Font("Segoe UI", 9F, isLight ? FontStyle.Regular : FontStyle.Bold);
+            btn.FlatAppearance.BorderSize = isLight ? 1 : 0;
+            btn.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
             btn.Cursor = Cursors.Hand;
+        }
+
+        private static void InvalidateOnResize(object sender, System.EventArgs e)
+        {
+            ((Control)sender).Invalidate();
+        }
+
+        private static void DrawCardBorder(object sender, PaintEventArgs e)
+        {
+            var c = (Control)sender;
+            using (var pen = new Pen(Color.FromArgb(220, 227, 236)))
+                e.Graphics.DrawRectangle(pen, 0, 0, c.Width - 1, c.Height - 1);
+        }
+
+        private static void DrawBottomDivider(object sender, PaintEventArgs e)
+        {
+            var c = (Control)sender;
+            using (var pen = new Pen(Color.FromArgb(226, 232, 240)))
+                e.Graphics.DrawLine(pen, 0, c.Height - 1, c.Width, c.Height - 1);
+        }
+
+        private static void DrawTopDivider(object sender, PaintEventArgs e)
+        {
+            var c = (Control)sender;
+            using (var pen = new Pen(Color.FromArgb(226, 232, 240)))
+                e.Graphics.DrawLine(pen, 0, 0, c.Width, 0);
         }
 
         #endregion
 
         private ToolTip toolTip;
-        private Panel pnlHeader;
-        private Label lblTitle;
-        private Label lblSubtitle;
+
+        private Panel pnlSidebar;
+        private Panel pnlBrand;
+        private Label lblBrandTitle;
+        private Label lblBrandSub;
+        private Button btnNavHosts;
+        private Button btnNavBlocker;
+        private Button btnNavBackups;
+        private Panel pnlNavIndicator;
+        private Panel pnlSidebarBottom;
         private Label lblStatus;
+        private Button btnHideToTray;
 
-        private TabControl tabMain;
-        private TabPage tabHosts;
-        private TabPage tabBlocker;
-        private TabPage tabBackups;
+        private Panel pnlMain;
+        private Panel pnlPageHeader;
+        private Label lblPageTitle;
+        private Label lblPageDesc;
+        private Panel pnlPagesHost;
 
-        private FlowLayoutPanel pnlHostsActions;
+        private Panel pageHosts;
+        private Panel cardHostsToolbar;
         private CheckBox chkEditMode;
         private Button btnSaveHosts;
         private Button btnBackup;
@@ -550,47 +915,58 @@ namespace frm_hosts_file_recovery
         private Button btnToggleReadOnly;
         private Button btnOpenHostsFolder;
         private Button btnRefresh;
+        private Panel cardHostsEditor;
         private TextBox txtHostsContent;
-        private Panel pnlQuickRestore;
+        private Panel cardQuickRestore;
         private Label lblBackupList;
         private ComboBox cboBackups;
         private Button btnRestoreSelected;
 
-        private Panel pnlBlockInput;
+        private Panel pageBlocker;
+        private Panel cardBlockInput;
         private Label lblDomainInput;
         private TextBox txtDomainInput;
         private CheckBox chkAutoWww;
         private Button btnBlockDomain;
+        private Button btnTestDns;
+        private Button btnPresets;
+        private ContextMenuStrip presetsMenu;
         private Button btnImportTxt;
         private Button btnExportTxt;
+        private Panel cardBlockedList;
         private Label lblBlockedHeader;
+        private TextBox txtBlockFilter;
         private ListBox lstBlockedDomains;
-        private Panel pnlBlockActions;
+        private Panel pnlBlockedListFooter;
         private Button btnSelectAllBlocked;
         private Button btnUnblockSelected;
         private Button btnUnblockAll;
-        private Panel pnlDohBar;
+        private Button btnToggleSafeSearch;
+        private Panel cardDohPolicy;
+        private Label lblDohTitle;
         private Label lblDohStatus;
         private Button btnEnforceDohOff;
         private Button btnResetDoh;
 
-        private FlowLayoutPanel pnlBackupMgrActions;
+        private Panel pageBackups;
+        private Panel cardBackupToolbar;
         private Button btnMgrBackupNow;
         private Button btnMgrRestore;
+        private Button btnMgrCompare;
         private Button btnMgrDelete;
         private Button btnMgrOpenFolder;
+        private Panel cardBackupList;
         private ListView lvBackups;
         private ColumnHeader colBakName;
         private ColumnHeader colBakDate;
         private ColumnHeader colBakSize;
+        private Panel cardBackupPreview;
         private Label lblPreviewHeader;
         private TextBox txtBackupPreview;
 
-        private StatusStrip statusStrip;
-        private ToolStripStatusLabel tslAdmin;
-        private ToolStripStatusLabel tslMessage;
-        private ToolStripStatusLabel tslPath;
-        private ToolStripButton tsbHideToTray;
+        private Panel pnlFooter;
+        private Label lblFooterMsg;
+        private Label lblFooterPath;
 
         private NotifyIcon trayIcon;
         private ContextMenuStrip trayMenu;
