@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
@@ -112,60 +111,37 @@ namespace frm_hosts_file_recovery
                     throw new Exception("IsNewer(1.4.2, 1.4.2) should be false");
 
                 string json = @"{
-                    ""tag_name"": ""v1.4.3"",
+                    ""tag_name"": ""v1.4.6"",
                     ""draft"": false,
                     ""prerelease"": false,
                     ""assets"": [
-                        { ""name"": ""HostsGuard-v1.4.3-win-x64.zip"", ""browser_download_url"": ""https://github.com/ThanhNguyenVN93/Hosts-File-Recovery-Tool/releases/download/v1.4.3/HostsGuard-v1.4.3-win-x64.zip"" },
-                        { ""name"": ""SHA256SUMS.txt"", ""browser_download_url"": ""https://github.com/ThanhNguyenVN93/Hosts-File-Recovery-Tool/releases/download/v1.4.3/SHA256SUMS.txt"" }
+                        { ""name"": ""Hosts.File.Recovery.Tool.exe"", ""browser_download_url"": ""https://github.com/ThanhNguyenVN93/Hosts-File-Recovery-Tool/releases/download/v1.4.6/Hosts.File.Recovery.Tool.exe"" },
+                        { ""name"": ""SHA256SUMS.txt"", ""browser_download_url"": ""https://github.com/ThanhNguyenVN93/Hosts-File-Recovery-Tool/releases/download/v1.4.6/SHA256SUMS.txt"" }
                     ]
                 }";
-                var parsed = UpdateService.ParseRelease(json, new Version(1, 4, 2));
-                if (parsed == null || parsed.ZipName != "HostsGuard-v1.4.3-win-x64.zip")
+                var parsed = UpdateService.ParseRelease(json, new Version(1, 4, 5));
+                if (parsed == null || parsed.ZipName != UpdateService.ReleaseAssetExeName)
                     throw new Exception("ParseRelease failed");
 
-                string shaSample = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  other.zip\n" +
-                                   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef *HostsGuard-v1.4.3-win-x64.zip\n";
-                if (UpdateService.ParseSha256(shaSample, "HostsGuard-v1.4.3-win-x64.zip") != "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+                string shaSample = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  other.exe\n" +
+                                   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef *Hosts.File.Recovery.Tool.exe\n";
+                if (UpdateService.ParseSha256(shaSample, UpdateService.ReleaseAssetExeName) != "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
                     throw new Exception("ParseSha256 failed");
 
                 string tmpDir = Path.Combine(Path.GetTempPath(), "HG_SelfTest_" + Guid.NewGuid().ToString("N").Substring(0, 6));
                 Directory.CreateDirectory(tmpDir);
                 try
                 {
-                    string zipPath = Path.Combine(tmpDir, "ok.zip");
-                    using (var fs = File.Create(zipPath))
-                    using (var za = new ZipArchive(fs, ZipArchiveMode.Create))
-                    {
-                        var entry = za.CreateEntry(UpdateService.TargetExeName);
-                        using (var es = entry.Open())
-                        {
-                            byte[] payload = Encoding.UTF8.GetBytes("TEST_EXE_PAYLOAD");
-                            es.Write(payload, 0, payload.Length);
-                        }
-                    }
+                    string exePath = Path.Combine(tmpDir, UpdateService.ReleaseAssetExeName);
+                    File.WriteAllBytes(exePath, Encoding.UTF8.GetBytes("TEST_EXE_PAYLOAD"));
 
                     string expectedHash;
                     using (var sha = SHA256.Create())
-                    using (var fs = File.OpenRead(zipPath))
+                    using (var fs = File.OpenRead(exePath))
                         expectedHash = BitConverter.ToString(sha.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
 
-                    if (!UpdateService.VerifySha256(zipPath, expectedHash))
+                    if (!UpdateService.VerifySha256(exePath, expectedHash))
                         throw new Exception("VerifySha256 failed");
-
-                    string extracted = UpdateService.ExtractExeFromZip(zipPath, UpdateService.TargetExeName, Path.Combine(tmpDir, "stage"));
-                    if (!File.Exists(extracted))
-                        throw new Exception("ExtractExeFromZip failed");
-
-                    string evilZip = Path.Combine(tmpDir, "evil.zip");
-                    using (var fs = File.Create(evilZip))
-                    using (var za = new ZipArchive(fs, ZipArchiveMode.Create))
-                        za.CreateEntry("../evil.exe");
-
-                    bool blocked = false;
-                    try { UpdateService.ExtractExeFromZip(evilZip, UpdateService.TargetExeName, Path.Combine(tmpDir, "stage2")); }
-                    catch (InvalidDataException) { blocked = true; }
-                    if (!blocked) throw new Exception("Zip-Slip was not blocked");
                 }
                 finally
                 {

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
 using System.Runtime.Serialization;
@@ -29,13 +28,13 @@ namespace frm_hosts_file_recovery.Services
         public const string RepoOwner = "ThanhNguyenVN93";
         public const string RepoName = "Hosts-File-Recovery-Tool";
         public const string TargetExeName = "Hosts File Recovery Tool.exe";
+        public const string ReleaseAssetExeName = "Hosts.File.Recovery.Tool.exe";
         public const string AllowedAssetPrefix = "https://github.com/" + RepoOwner + "/" + RepoName + "/releases/download/";
         private const string LatestReleaseApiUrl = "https://api.github.com/repos/" + RepoOwner + "/" + RepoName + "/releases/latest";
         private const string LatestReleaseWebUrl = "https://github.com/" + RepoOwner + "/" + RepoName + "/releases/latest";
 
         private const int MaxRedirects = 5;
-        private const int MaxZipEntries = 50;
-        private const long MaxZipUncompressedBytes = 50L * 1024 * 1024; // 50 MB
+        private const long MaxExeDownloadBytes = 50L * 1024 * 1024; // 50 MB
         private const long MaxMetadataBytes = 1L * 1024 * 1024; // 1 MB
 
         private static readonly string ProgramDataAppDir = Path.Combine(
@@ -95,8 +94,7 @@ namespace frm_hosts_file_recovery.Services
             if (!IsNewer(latestVer, currentVersion))
                 return null;
 
-            string expectedZip = $"HostsGuard-v{latestVer.Major}.{latestVer.Minor}.{latestVer.Build}-win-x64.zip";
-            string zipUrl = null;
+            string exeUrl = null;
             string shaUrl = null;
 
             foreach (var asset in dto.Assets)
@@ -104,16 +102,16 @@ namespace frm_hosts_file_recovery.Services
                 if (asset == null || string.IsNullOrEmpty(asset.Name) || string.IsNullOrEmpty(asset.DownloadUrl))
                     continue;
 
-                if (string.Equals(asset.Name, expectedZip, StringComparison.OrdinalIgnoreCase))
-                    zipUrl = asset.DownloadUrl;
+                if (string.Equals(asset.Name, ReleaseAssetExeName, StringComparison.OrdinalIgnoreCase))
+                    exeUrl = asset.DownloadUrl;
                 else if (string.Equals(asset.Name, "SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))
                     shaUrl = asset.DownloadUrl;
             }
 
-            if (string.IsNullOrEmpty(zipUrl) || string.IsNullOrEmpty(shaUrl))
+            if (string.IsNullOrEmpty(exeUrl) || string.IsNullOrEmpty(shaUrl))
                 return null;
 
-            if (!zipUrl.StartsWith(AllowedAssetPrefix, StringComparison.OrdinalIgnoreCase) ||
+            if (!exeUrl.StartsWith(AllowedAssetPrefix, StringComparison.OrdinalIgnoreCase) ||
                 !shaUrl.StartsWith(AllowedAssetPrefix, StringComparison.OrdinalIgnoreCase))
                 return null;
 
@@ -121,8 +119,8 @@ namespace frm_hosts_file_recovery.Services
             {
                 Version = latestVer,
                 TagName = dto.TagName,
-                ZipName = expectedZip,
-                ZipUrl = zipUrl,
+                ZipName = ReleaseAssetExeName,
+                ZipUrl = exeUrl,
                 Sha256Url = shaUrl
             };
         }
@@ -180,68 +178,6 @@ namespace frm_hosts_file_recovery.Services
                     sb.Append(b.ToString("x2"));
                 return string.Equals(sb.ToString(), expectedHex.Trim(), StringComparison.OrdinalIgnoreCase);
             }
-        }
-
-        public static string ExtractExeFromZip(string zipPath, string targetExeName, string stagingDir)
-        {
-            if (!Directory.Exists(stagingDir))
-                Directory.CreateDirectory(stagingDir);
-
-            string fullStagingRoot = Path.GetFullPath(stagingDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-            string extractedPath = null;
-
-            using (var archive = ZipFile.OpenRead(zipPath))
-            {
-                if (archive.Entries.Count > MaxZipEntries)
-                    throw new InvalidDataException("Update archive exceeds maximum allowed entry count.");
-
-                long declaredTotal = 0;
-                long actualTotal = 0;
-                byte[] buffer = new byte[81920];
-
-                foreach (var entry in archive.Entries)
-                {
-                    if (string.IsNullOrEmpty(entry.Name))
-                        continue;
-
-                    if (entry.FullName.Contains("..") || Path.IsPathRooted(entry.FullName))
-                        throw new InvalidDataException("Blocked unsafe path traversal entry in update archive: " + entry.FullName);
-
-                    if (entry.Length < 0)
-                        throw new InvalidDataException("Invalid negative entry length in update archive.");
-
-                    checked { declaredTotal += entry.Length; }
-                    if (declaredTotal > MaxZipUncompressedBytes)
-                        throw new InvalidDataException("Update archive exceeds maximum uncompressed size limit.");
-
-                    if (string.Equals(entry.Name, targetExeName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        string destPath = Path.GetFullPath(Path.Combine(stagingDir, entry.Name));
-                        if (!destPath.StartsWith(fullStagingRoot, StringComparison.OrdinalIgnoreCase))
-                            throw new InvalidDataException("Blocked Zip-Slip destination path.");
-
-                        using (var inStream = entry.Open())
-                        using (var outStream = File.Create(destPath))
-                        {
-                            int read;
-                            while ((read = inStream.Read(buffer, 0, buffer.Length)) > 0)
-                            {
-                                checked { actualTotal += read; }
-                                if (actualTotal > MaxZipUncompressedBytes)
-                                    throw new InvalidDataException("Update archive decompressed size exceeds safety limit.");
-                                outStream.Write(buffer, 0, read);
-                            }
-                        }
-
-                        extractedPath = destPath;
-                    }
-                }
-            }
-
-            if (string.IsNullOrEmpty(extractedPath) || !File.Exists(extractedPath))
-                throw new FileNotFoundException("Target executable was not found in update archive.", targetExeName);
-
-            return extractedPath;
         }
 
         private static DirectorySecurity BuildAdminSystemSecurity()
@@ -328,14 +264,13 @@ namespace frm_hosts_file_recovery.Services
                     if (!IsNewer(latestVer, currentVersion))
                         return null;
 
-                    string zipName = $"HostsGuard-v{latestVer.Major}.{latestVer.Minor}.{latestVer.Build}-win-x64.zip";
                     string baseDownload = AllowedAssetPrefix + tag + "/";
                     return new ReleaseAssetInfo
                     {
                         Version = latestVer,
                         TagName = tag,
-                        ZipName = zipName,
-                        ZipUrl = baseDownload + zipName,
+                        ZipName = ReleaseAssetExeName,
+                        ZipUrl = baseDownload + ReleaseAssetExeName,
                         Sha256Url = baseDownload + "SHA256SUMS.txt"
                     };
                 }
@@ -361,13 +296,13 @@ namespace frm_hosts_file_recovery.Services
                 if (string.IsNullOrEmpty(expectedHash))
                     throw new InvalidDataException("SHA256SUMS.txt does not contain a valid checksum for " + release.ZipName);
 
-                string zipPath = Path.Combine(stagingDir, release.ZipName);
-                await DownloadFileSafeAsync(release.ZipUrl, zipPath, MaxZipUncompressedBytes).ConfigureAwait(false);
+                string stagedExePath = Path.Combine(stagingDir, ReleaseAssetExeName);
+                await DownloadFileSafeAsync(release.ZipUrl, stagedExePath, MaxExeDownloadBytes).ConfigureAwait(false);
 
-                if (!VerifySha256(zipPath, expectedHash))
-                    throw new InvalidDataException("SHA-256 verification failed for downloaded update package.");
+                if (!VerifySha256(stagedExePath, expectedHash))
+                    throw new InvalidDataException("SHA-256 verification failed for downloaded update executable.");
 
-                return ExtractExeFromZip(zipPath, TargetExeName, stagingDir);
+                return stagedExePath;
             }
             catch
             {
