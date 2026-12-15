@@ -1330,20 +1330,17 @@ namespace frm_hosts_file_recovery
         private async void btnRunRepairs_Click(object sender, EventArgs e)
         {
             bool doProxy = chkRepairProxy.Checked;
-            bool doDns = chkRepairDns.Checked;
             bool doWinsock = chkRepairWinsock.Checked;
             bool doTcpIp = chkRepairTcpIp.Checked;
-            bool doBrowser = chkRepairBrowser.Checked;
-            bool doIfeo = chkRepairIfeo.Checked;
 
-            if (!doProxy && !doDns && !doWinsock && !doTcpIp && !doBrowser && !doIfeo)
+            if (!doProxy && !doWinsock && !doTcpIp)
             {
                 MessageBox.Show("Select at least one repair action.", "Network Repair", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             btnRunRepairs.Enabled = false;
-            SetFooter("Running selected network & policy repairs...");
+            SetFooter("Running selected network repairs...");
             try
             {
                 var summary = await Task.Run(() =>
@@ -1353,11 +1350,6 @@ namespace frm_hosts_file_recovery
                     {
                         NetworkRepairHelper.ResetProxy();
                         lines.Add("• Proxy reset (IE + WinHTTP)");
-                    }
-                    if (doDns)
-                    {
-                        HostsSystemHelper.FlushDnsCache();
-                        lines.Add("• DNS resolver cache flushed");
                     }
                     if (doWinsock)
                     {
@@ -1369,24 +1361,10 @@ namespace frm_hosts_file_recovery
                         string res = NetworkRepairHelper.ResetTcpIp();
                         lines.Add("• TCP/IP reset: " + res);
                     }
-                    if (doBrowser)
-                    {
-                        HostsSystemHelper.ResetAllBrowserPolicies();
-                        lines.Add("• Browser DoH & URLBlocklist policies cleared");
-                    }
-                    if (doIfeo)
-                    {
-                        var exes = AppBlockerHelper.GetBlockedExesIfeo();
-                        foreach (string exe in exes)
-                            AppBlockerHelper.UnblockExeIfeo(exe);
-                        lines.Add($"• Removed {exes.Count} Hosts Guard IFEO block(s)");
-                    }
                     return string.Join(Environment.NewLine, lines);
                 });
 
                 NetworkRepairHelper.LogActivity("Network Repair executed");
-                RefreshDohStatus();
-                ReloadAppBlockerLists();
                 RefreshActivityLog();
                 SetFooter("Selected repair actions completed.");
                 MessageBox.Show("Repair completed:\n\n" + summary, "Network Repair", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -1466,11 +1444,8 @@ namespace frm_hosts_file_recovery
             chkIncludeIpv6.ForeColor = textPrimary;
             chkFolderWatcher.ForeColor = textPrimary;
             chkRepairProxy.ForeColor = textPrimary;
-            chkRepairDns.ForeColor = textPrimary;
             chkRepairWinsock.ForeColor = textPrimary;
             chkRepairTcpIp.ForeColor = textPrimary;
-            chkRepairBrowser.ForeColor = textPrimary;
-            chkRepairIfeo.ForeColor = textPrimary;
             chkRememberUi.ForeColor = textPrimary;
 
             TextBox[] boxes = { txtHostsContent, txtHostsSearch, txtDomainInput, txtBlockFilter, txtBackupPreview, txtExeName, txtActivityLog };

@@ -31,6 +31,7 @@ namespace frm_hosts_file_recovery.Services
         public const string TargetExeName = "Hosts File Recovery Tool.exe";
         public const string AllowedAssetPrefix = "https://github.com/" + RepoOwner + "/" + RepoName + "/releases/download/";
         private const string LatestReleaseApiUrl = "https://api.github.com/repos/" + RepoOwner + "/" + RepoName + "/releases/latest";
+        private const string LatestReleaseWebUrl = "https://github.com/" + RepoOwner + "/" + RepoName + "/releases/latest";
 
         private const int MaxRedirects = 5;
         private const int MaxZipEntries = 50;
@@ -284,8 +285,61 @@ namespace frm_hosts_file_recovery.Services
         public static async Task<ReleaseAssetInfo> CheckForUpdateAsync(Version currentVersion)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            string json = await GetStringSafeAsync(LatestReleaseApiUrl, allowGitHubApi: true).ConfigureAwait(false);
-            return ParseRelease(json, currentVersion);
+            try
+            {
+                string json = await GetStringSafeAsync(LatestReleaseApiUrl, allowGitHubApi: true).ConfigureAwait(false);
+                return ParseRelease(json, currentVersion);
+            }
+            catch (HttpRequestException)
+            {
+                // Fallback when api.github.com hits the unauthenticated 60 req/hr IP rate limit (403/429).
+                return await CheckViaWebRedirectAsync(currentVersion).ConfigureAwait(false);
+            }
+        }
+
+        private static async Task<ReleaseAssetInfo> CheckViaWebRedirectAsync(Version currentVersion)
+        {
+            using (var handler = new HttpClientHandler { AllowAutoRedirect = false })
+            using (var client = new HttpClient(handler))
+            {
+                client.Timeout = TimeSpan.FromSeconds(15);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("HostsGuard-Updater/1.4");
+
+                using (var resp = await client.GetAsync(LatestReleaseWebUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
+                {
+                    int code = (int)resp.StatusCode;
+                    if (code < 300 || code >= 400 || resp.Headers.Location == null)
+                        return null;
+
+                    Uri loc = resp.Headers.Location.IsAbsoluteUri
+                        ? resp.Headers.Location
+                        : new Uri(new Uri(LatestReleaseWebUrl), resp.Headers.Location);
+
+                    if (!string.Equals(loc.Scheme, "https", StringComparison.OrdinalIgnoreCase) ||
+                        !string.Equals(loc.Host, "github.com", StringComparison.OrdinalIgnoreCase))
+                        return null;
+
+                    const string tagPrefix = "/" + RepoOwner + "/" + RepoName + "/releases/tag/";
+                    if (!loc.AbsolutePath.StartsWith(tagPrefix, StringComparison.OrdinalIgnoreCase))
+                        return null;
+
+                    string tag = loc.AbsolutePath.Substring(tagPrefix.Length).Trim('/');
+                    Version latestVer = ParseVersion(tag);
+                    if (!IsNewer(latestVer, currentVersion))
+                        return null;
+
+                    string zipName = $"HostsGuard-v{latestVer.Major}.{latestVer.Minor}.{latestVer.Build}-win-x64.zip";
+                    string baseDownload = AllowedAssetPrefix + tag + "/";
+                    return new ReleaseAssetInfo
+                    {
+                        Version = latestVer,
+                        TagName = tag,
+                        ZipName = zipName,
+                        ZipUrl = baseDownload + zipName,
+                        Sha256Url = baseDownload + "SHA256SUMS.txt"
+                    };
+                }
+            }
         }
 
         public static async Task<string> DownloadAndStageUpdateAsync(ReleaseAssetInfo release)

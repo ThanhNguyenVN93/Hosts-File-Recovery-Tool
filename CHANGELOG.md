@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.4.5]
+
+### Fixed
+- **GitHub API 403 Rate-Limit Fallback (`Services/UpdateService.cs`)**: Automatically falls back to `https://github.com/.../releases/latest` redirect resolution when `api.github.com` returns HTTP `403` (60 req/hr unauthenticated limit).
+
+---
+
 ## [1.4.4]
 
 ### Added

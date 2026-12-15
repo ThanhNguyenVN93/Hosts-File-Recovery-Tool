@@ -146,9 +146,6 @@ namespace frm_hosts_file_recovery
             this.chkRepairProxy = new CheckBox();
             this.chkRepairWinsock = new CheckBox();
             this.chkRepairTcpIp = new CheckBox();
-            this.chkRepairDns = new CheckBox();
-            this.chkRepairBrowser = new CheckBox();
-            this.chkRepairIfeo = new CheckBox();
             this.btnRunRepairs = new Button();
             this.cardActivityLog = new Panel();
             this.lblLogHeader = new Label();
@@ -993,7 +990,7 @@ namespace frm_hosts_file_recovery
             this.pageRepair.Visible = false;
 
             this.cardRepairActions.Dock = DockStyle.Top;
-            this.cardRepairActions.Height = 148;
+            this.cardRepairActions.Height = 116;
             this.cardRepairActions.BackColor = Color.White;
             this.cardRepairActions.Padding = new Padding(14, 12, 14, 12);
             this.cardRepairActions.Paint += DrawCardBorder;
@@ -1017,43 +1014,23 @@ namespace frm_hosts_file_recovery
             this.chkRepairProxy.Checked = true;
             this.chkRepairProxy.Font = new Font("Segoe UI", 9F);
             this.chkRepairProxy.Text = "Reset Proxy (IE / WinHTTP)";
-            this.chkRepairProxy.Margin = new Padding(0, 4, 20, 6);
-
-            this.chkRepairDns.AutoSize = true;
-            this.chkRepairDns.Checked = true;
-            this.chkRepairDns.Font = new Font("Segoe UI", 9F);
-            this.chkRepairDns.Text = "Flush DNS Cache";
-            this.chkRepairDns.Margin = new Padding(0, 4, 20, 6);
+            this.chkRepairProxy.Margin = new Padding(0, 4, 24, 6);
 
             this.chkRepairWinsock.AutoSize = true;
             this.chkRepairWinsock.Checked = false;
             this.chkRepairWinsock.Font = new Font("Segoe UI", 9F);
             this.chkRepairWinsock.Text = "Reset Winsock";
-            this.chkRepairWinsock.Margin = new Padding(0, 4, 20, 6);
+            this.chkRepairWinsock.Margin = new Padding(0, 4, 24, 6);
 
             this.chkRepairTcpIp.AutoSize = true;
             this.chkRepairTcpIp.Checked = false;
             this.chkRepairTcpIp.Font = new Font("Segoe UI", 9F);
             this.chkRepairTcpIp.Text = "Reset TCP/IP";
-            this.chkRepairTcpIp.Margin = new Padding(0, 4, 20, 6);
-
-            this.chkRepairBrowser.AutoSize = true;
-            this.chkRepairBrowser.Checked = false;
-            this.chkRepairBrowser.Font = new Font("Segoe UI", 9F);
-            this.chkRepairBrowser.UseMnemonic = false;
-            this.chkRepairBrowser.Text = "Reset Browser DoH & URLBlocklist";
-            this.chkRepairBrowser.Margin = new Padding(0, 4, 20, 6);
-
-            this.chkRepairIfeo.AutoSize = true;
-            this.chkRepairIfeo.Checked = false;
-            this.chkRepairIfeo.Font = new Font("Segoe UI", 9F);
-            this.chkRepairIfeo.Text = "Remove Hosts Guard IFEO Blocks";
-            this.chkRepairIfeo.Margin = new Padding(0, 4, 20, 6);
+            this.chkRepairTcpIp.Margin = new Padding(0, 4, 24, 6);
 
             flowRepairChecks.Controls.AddRange(new Control[]
             {
-                this.chkRepairProxy, this.chkRepairDns, this.chkRepairWinsock,
-                this.chkRepairTcpIp, this.chkRepairBrowser, this.chkRepairIfeo
+                this.chkRepairProxy, this.chkRepairWinsock, this.chkRepairTcpIp
             });
 
             var pnlRepairBtnRow = new Panel { Dock = DockStyle.Bottom, Height = 36 };
@@ -1468,9 +1445,6 @@ namespace frm_hosts_file_recovery
         private CheckBox chkRepairProxy;
         private CheckBox chkRepairWinsock;
         private CheckBox chkRepairTcpIp;
-        private CheckBox chkRepairDns;
-        private CheckBox chkRepairBrowser;
-        private CheckBox chkRepairIfeo;
         private Button btnRunRepairs;
         private Panel cardActivityLog;
         private Label lblLogHeader;
