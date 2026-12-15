@@ -29,6 +29,8 @@ namespace frm_hosts_file_recovery
             new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
         private List<string> _allBlockedDomains = new List<string>();
+        private bool _isDarkMode = false;
+        private int _hostsSearchIndex = 0;
 
         /// <summary>Tạo BackupsDir (nếu chưa có) với ACL chỉ cho phép Administrators/SYSTEM.</summary>
         private static void EnsureBackupsDirSecured()
@@ -111,6 +113,13 @@ namespace frm_hosts_file_recovery
         {
             base.OnHandleCreated(e);
             HostsSystemHelper.EnableElevatedFileDrop(this.Handle);
+            HostsSystemHelper.RegisterToggleHotkey(this.Handle);
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            HostsSystemHelper.UnregisterToggleHotkey(this.Handle);
+            base.OnHandleDestroyed(e);
         }
 
         protected override void WndProc(ref Message m)
@@ -121,7 +130,43 @@ namespace frm_hosts_file_recovery
                 HandleDroppedTxtFiles(files);
                 return;
             }
+            if (m.Msg == HostsSystemHelper.WM_HOTKEY && m.WParam.ToInt32() == HostsSystemHelper.HOTKEY_TOGGLE_ID)
+            {
+                if (this.Visible)
+                    tsbHideToTray_Click(this, EventArgs.Empty);
+                else
+                    mnuTrayOpen_Click(this, EventArgs.Empty);
+                return;
+            }
             base.WndProc(ref m);
+        }
+
+        private void Form1_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.F5)
+            {
+                e.Handled = true;
+                btnRefresh.PerformClick();
+            }
+            else if (e.Control && e.KeyCode == Keys.F)
+            {
+                e.Handled = true;
+                if (pageHosts.Visible)
+                {
+                    txtHostsSearch.Focus();
+                    txtHostsSearch.SelectAll();
+                }
+                else if (pageBlocker.Visible)
+                {
+                    txtBlockFilter.Focus();
+                    txtBlockFilter.SelectAll();
+                }
+            }
+            else if (e.Control && e.KeyCode == Keys.S && pageHosts.Visible && chkEditMode.Checked)
+            {
+                e.Handled = true;
+                btnSaveHosts.PerformClick();
+            }
         }
 
         private void SwitchPage(int index)
@@ -296,11 +341,16 @@ namespace frm_hosts_file_recovery
         {
             bool editing = chkEditMode.Checked;
             txtHostsContent.ReadOnly = !editing;
-            txtHostsContent.BackColor = editing ? Color.White : Color.FromArgb(250, 251, 252);
-            cardHostsEditor.BackColor = txtHostsContent.BackColor;
-            chkEditMode.BackColor = editing ? Color.FromArgb(254, 243, 199) : Color.FromArgb(248, 250, 252);
+            Color editorBg = editing
+                ? (_isDarkMode ? Color.FromArgb(22, 27, 34) : Color.White)
+                : (_isDarkMode ? Color.FromArgb(13, 17, 23) : Color.FromArgb(250, 251, 252));
+            txtHostsContent.BackColor = editorBg;
+            cardHostsEditor.BackColor = editorBg;
+            chkEditMode.BackColor = editing
+                ? Color.FromArgb(254, 243, 199)
+                : (_isDarkMode ? Color.FromArgb(33, 40, 48) : Color.FromArgb(248, 250, 252));
             btnSaveHosts.Enabled = editing;
-            SetFooter(editing ? "Edit Mode enabled — click Save when done." : "Read-only preview mode.");
+            SetFooter(editing ? "Edit Mode enabled — press Ctrl+S or click Save when done." : "Read-only preview mode.");
         }
 
         private void btnSaveHosts_Click(object sender, EventArgs e)
@@ -427,6 +477,68 @@ namespace frm_hosts_file_recovery
             RefreshDohStatus();
         }
 
+        private void btnHealthCheck_Click(object sender, EventArgs e)
+        {
+            string content = File.Exists(HostsPath) ? File.ReadAllText(HostsPath, Utf8NoBom) : string.Empty;
+            string report = HostsSystemHelper.AnalyzeHostsHealth(content, out int suspicious, out int dupes);
+            SetFooter($"Health Check: {suspicious} custom/suspicious redirect(s), {dupes} duplicate(s).");
+            MessageBox.Show(
+                report,
+                "Hosts Health Check",
+                MessageBoxButtons.OK,
+                suspicious > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+        }
+
+        private void btnCleanDupes_Click(object sender, EventArgs e)
+        {
+            if (!File.Exists(HostsPath)) return;
+
+            string current = File.ReadAllText(HostsPath, Utf8NoBom);
+            string cleaned = HostsSystemHelper.CleanDuplicateEntries(current, out int removedCount);
+            if (removedCount == 0)
+            {
+                SetFooter("No duplicate entries found in hosts.");
+                MessageBox.Show("No duplicate entries found in the hosts file.", "Clean Duplicates", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (WriteHostsWithPipeline(cleaned, $"removing {removedCount} duplicate(s)", confirmAction: false, showPopup: false))
+                SetFooter($"Removed {removedCount} duplicate entry(s) and flushed DNS cache.");
+        }
+
+        private void txtHostsSearch_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                btnHostsFindNext.PerformClick();
+            }
+        }
+
+        private void btnHostsFindNext_Click(object sender, EventArgs e)
+        {
+            string query = txtHostsSearch.Text;
+            if (string.IsNullOrEmpty(query) || string.IsNullOrEmpty(txtHostsContent.Text)) return;
+
+            int idx = txtHostsContent.Text.IndexOf(query, _hostsSearchIndex, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0 && _hostsSearchIndex > 0)
+                idx = txtHostsContent.Text.IndexOf(query, 0, StringComparison.OrdinalIgnoreCase);
+
+            if (idx >= 0)
+            {
+                txtHostsContent.Focus();
+                txtHostsContent.Select(idx, query.Length);
+                txtHostsContent.ScrollToCaret();
+                _hostsSearchIndex = idx + query.Length;
+                SetFooter($"Found \"{query}\" at offset {idx}.");
+            }
+            else
+            {
+                _hostsSearchIndex = 0;
+                SetFooter($"\"{query}\" not found in hosts.");
+            }
+        }
+
         private void cboBackups_SelectedIndexChanged(object sender, EventArgs e)
         {
             btnRestoreSelected.Enabled = cboBackups.SelectedItem != null;
@@ -506,7 +618,44 @@ namespace frm_hosts_file_recovery
             if (confirm != DialogResult.Yes) return;
 
             var parsed = HostsSystemHelper.ParseDomainsFromLines(rawDomains, chkAutoWww.Checked);
-            ApplyDomainAdditions(parsed);
+            ApplyDomainAdditions(parsed, presetName);
+        }
+
+        private async void mnuPresetCommunity_Click(object sender, EventArgs e)
+        {
+            const string url = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts";
+            btnPresets.Enabled = false;
+            SetFooter("Downloading StevenBlack community blocklist...");
+            try
+            {
+                var domains = await HostsSystemHelper.DownloadCommunityBlocklistAsync(url, expandWww: false);
+                if (domains.Count == 0)
+                {
+                    MessageBox.Show("No domains were parsed from the community list.", "Community Blocklist", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                var confirm = MessageBox.Show(
+                    $"Downloaded {domains.Count:N0} domains from StevenBlack Unified Hosts (Adware + Malware).\n\n" +
+                    "Importing a large list may take a few seconds. Proceed?",
+                    "Confirm Community Blocklist", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (confirm != DialogResult.Yes)
+                {
+                    SetFooter("Community blocklist import cancelled.");
+                    return;
+                }
+
+                ApplyDomainAdditions(domains, "StevenBlack");
+            }
+            catch (Exception ex)
+            {
+                SetFooter("Failed to download community blocklist.");
+                MessageBox.Show("Could not download StevenBlack blocklist:\n\n" + ex.Message, "Download Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                btnPresets.Enabled = true;
+            }
         }
 
         private void btnImportTxt_Click(object sender, EventArgs e)
@@ -677,10 +826,10 @@ namespace frm_hosts_file_recovery
             catch (Exception ex) { HandleGeneral(ex); }
         }
 
-        private void ApplyDomainAdditions(List<string> domains)
+        private void ApplyDomainAdditions(List<string> domains, string categoryTag = null)
         {
             string current = File.Exists(HostsPath) ? File.ReadAllText(HostsPath, Utf8NoBom) : DefaultHostsContent();
-            string updated = HostsSystemHelper.AddBlockedDomains(current, domains, out int addedCount);
+            string updated = HostsSystemHelper.AddBlockedDomains(current, domains, out int addedCount, chkIncludeIpv6.Checked, categoryTag);
 
             if (addedCount == 0)
             {
@@ -807,11 +956,28 @@ namespace frm_hosts_file_recovery
                 EnsureBackupsDirSecured();
                 string fileName = "autosave_before_restore_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".bak";
                 File.WriteAllText(Path.Combine(BackupsDir, fileName), current, Utf8NoBom);
+                PruneOldAutosaves(25);
             }
             catch
             {
                 // Backup tự động là tính năng phụ trợ — không chặn luồng chính nếu lỗi.
             }
+        }
+
+        private static void PruneOldAutosaves(int keepCount)
+        {
+            try
+            {
+                var autosaves = new DirectoryInfo(BackupsDir).GetFiles("autosave_before_restore_*.bak");
+                if (autosaves.Length <= keepCount) return;
+
+                Array.Sort(autosaves, (a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+                for (int i = keepCount; i < autosaves.Length; i++)
+                {
+                    try { autosaves[i].Delete(); } catch { }
+                }
+            }
+            catch { }
         }
 
         /// <summary>Safe write pipeline: auto-snapshot → strip Read-Only → atomic write → re-lock → flush DNS.</summary>
@@ -908,6 +1074,57 @@ namespace frm_hosts_file_recovery
             MessageBox.Show(
                 "An unexpected error occurred:\n\n" + ex.Message,
                 "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        private void btnToggleTheme_Click(object sender, EventArgs e)
+        {
+            _isDarkMode = !_isDarkMode;
+            ApplyTheme(_isDarkMode);
+        }
+
+        private void ApplyTheme(bool dark)
+        {
+            Color canvasBg = dark ? Color.FromArgb(13, 17, 23) : Color.FromArgb(243, 245, 248);
+            Color cardBg = dark ? Color.FromArgb(22, 27, 34) : Color.White;
+            Color textPrimary = dark ? Color.FromArgb(230, 237, 243) : Color.FromArgb(15, 23, 42);
+            Color textMuted = dark ? Color.FromArgb(139, 148, 158) : Color.FromArgb(100, 116, 139);
+            Color inputBg = dark ? Color.FromArgb(13, 17, 23) : Color.White;
+
+            pnlMain.BackColor = canvasBg;
+            pnlPagesHost.BackColor = canvasBg;
+            pnlPageHeader.BackColor = cardBg;
+            pnlFooter.BackColor = cardBg;
+            lblPageTitle.ForeColor = textPrimary;
+            lblPageDesc.ForeColor = textMuted;
+            lblFooterMsg.ForeColor = textMuted;
+
+            Panel[] cards = { cardHostsToolbar, cardHostsEditor, cardQuickRestore, cardBlockInput, cardBlockedList, cardDohPolicy, cardBackupToolbar, cardBackupList, cardBackupPreview };
+            foreach (var c in cards)
+                c.BackColor = cardBg;
+
+            Label[] labels = { lblBackupList, lblDomainInput, lblBlockedHeader, lblDohTitle, lblPreviewHeader };
+            foreach (var l in labels)
+                l.ForeColor = textPrimary;
+
+            chkAutoWww.ForeColor = textPrimary;
+            chkIncludeIpv6.ForeColor = textPrimary;
+
+            TextBox[] boxes = { txtHostsContent, txtHostsSearch, txtDomainInput, txtBlockFilter, txtBackupPreview };
+            foreach (var tb in boxes)
+            {
+                tb.BackColor = inputBg;
+                tb.ForeColor = textPrimary;
+            }
+
+            lstBlockedDomains.BackColor = cardBg;
+            lstBlockedDomains.ForeColor = textPrimary;
+            lvBackups.BackColor = cardBg;
+            lvBackups.ForeColor = textPrimary;
+            cboBackups.BackColor = inputBg;
+            cboBackups.ForeColor = textPrimary;
+
+            btnToggleTheme.Text = dark ? "Light Mode" : "Dark Mode";
+            SetFooter(dark ? "Switched to Dark Mode." : "Switched to Light Mode.");
         }
 
         private void tsbHideToTray_Click(object sender, EventArgs e)

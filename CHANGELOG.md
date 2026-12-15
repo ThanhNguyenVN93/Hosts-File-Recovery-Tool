@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.3.0]
+
+### Added
+- **Hosts Health Check & Duplicate Cleaner**: Scan `hosts` for suspicious non-sinkhole IP redirects, duplicates, and malformed lines (`Health Check`), and remove duplicate entries safely (`Clean Dupes`).
+- **In-Editor Search (`Ctrl+F`)**: Search bar inside *Hosts & Recovery* with `Find Next` and keyboard shortcuts (`Ctrl+F`, `Ctrl+S`, `F5`).
+- **IPv6 Sinkhole (`+ IPv6`) & Category Tags**: Optional `:: <domain>` blocking alongside `0.0.0.0`, plus category tags on presets.
+- **Community Blocklist (Online)**: Download, preview count, and import *StevenBlack Unified Hosts (Adware + Malware)* from `Presets ▼`.
+- **Dark / Light Mode Toggle**: Switch the entire dashboard between Light and Dark themes from the sidebar.
+- **Global Hotkey (`Ctrl+Alt+Shift+H`)**: Toggle hiding to / restoring from the System Tray from anywhere.
+- **Autosave Retention**: Automatically keeps the newest 25 `autosave_before_restore_*.bak` snapshots in `%ProgramData%`.
+- **CI Auto-Release**: Pushing a `v*` tag automatically attaches `Hosts File Recovery Tool.exe` to a GitHub Release.
+
+---
+
 ## [1.2.1]
 
 ### Added

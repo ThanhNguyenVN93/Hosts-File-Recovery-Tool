@@ -1,24 +1,29 @@
-# Hosts File Recovery Tool
+# Hosts Guard — Hosts File Recovery & Policy Manager
 
-A lightweight Windows utility to **detect, back up, and restore** the system `hosts` file — with a single click.
+A lightweight Windows utility to **inspect, back up, atomically restore, and harden** the system `hosts` file — with built-in domain blocking, SafeSearch enforcement, and browser DNS-over-HTTPS (DoH) policy control.
 
 ---
 
 ## Features
 
-- **Auto-detection** — checks whether `C:\Windows\System32\drivers\etc\hosts` exists at startup
-- **Live preview** — displays the current hosts file content in a read-only editor
-- **Safe backup** — saves timestamped `.bak` snapshots to an Administrators/SYSTEM-only `%ProgramData%` folder
-- **Auto-snapshot before every restore** — the current hosts content is saved automatically right before "Restore Default" or "Restore from Backup" overwrites it, so a misclick is never unrecoverable
-- **Dual restore modes**
-  - Restore to Windows factory default
-  - Restore from any previously saved backup
-- **Atomic write** — restores are written to a temp file and swapped into place, so a crash/power loss mid-write can't leave the hosts file truncated
-- **Read-Only protection** — automatically strips the `ReadOnly` attribute before writing, then re-applies it afterward to guard against malware
-- **DNS flush** — runs `ipconfig /flushdns` silently after every restore so changes take effect immediately
-- **UAC elevation** — requests Administrator privileges at launch; exits gracefully if denied
-- **Input validation** — rejects empty or whitespace-only backup files before they can corrupt the system file
-- **BOM-free UTF-8** — writes without Byte Order Mark to ensure full compatibility with the Windows DNS resolver
+### Hosts & Recovery
+- **Auto-detection & Live Editor** — inspects `C:\Windows\System32\drivers\etc\hosts`, with **Edit Mode** (`Ctrl+S` to save) and **Find (`Ctrl+F`)** search bar
+- **Health Check & Clean Dupes** — scans for suspicious custom IP redirects, duplicate entries, and malformed lines
+- **Safe Backup & Auto-Snapshot** — saves timestamped `.bak` snapshots in `%ProgramData%\HostsFileRecoveryTool\Backups` (`ReadAndExecute` for Users, `FullControl` for Administrators/SYSTEM), auto-snapshots before every restore, and keeps the newest 25 autosaves
+- **Atomic Write & Read-Only Protection** — writes via temp-file swap (`File.Replace`) and toggles/preserves `ReadOnly` attribute (`Lock Hosts` / `Unlock Hosts`)
+- **Native DNS Flush** — calls `DnsFlushResolverCache` (`dnsapi.dll`) directly with `ipconfig /flushdns` fallback
+
+### Domain Blocker & Browser Policy
+- **Block / Unblock Domains** — supports `+ www.` auto-expansion, optional `+ IPv6` (`::`), and `Test DNS` resolution verification
+- **`.txt` Import / Export & Drag-and-Drop** — UIPI-safe elevated drag-and-drop (`WM_DROPFILES`), `#` comment support, UTF-8 & ANSI decoding, and live `Filter:` search
+- **Presets & Community Blocklist** — 1-click presets (*Social*, *Video*, *Chat*, *Gaming*) plus online *StevenBlack Adware + Malware* import
+- **SafeSearch Enforcement** — 1-click **Enable / Disable SafeSearch** for Google and Bing
+- **Browser DoH & `URLBlocklist` Control** — disable or reset DNS-over-HTTPS and `URLBlocklist` policies across Chrome, Edge, Cốc Cốc, Brave, and Firefox
+
+### Backup Manager & UX
+- **Backup Manager** — `ListView` with file size, timestamp, content preview, **Compare with Current** diff, restore, and delete
+- **Dark / Light Mode** — instant theme switch from the sidebar
+- **System Tray & Global Hotkey** — minimize to tray or press `Ctrl+Alt+Shift+H` to toggle visibility; single-instance `Mutex` and `dpiAware` manifest
 
 ---
 
@@ -30,75 +35,17 @@ A lightweight Windows utility to **detect, back up, and restore** the system `ho
 | Runtime | .NET Framework 4.5.2 |
 | Privileges | Administrator |
 
-> **Note:** Windows 7 RTM (build 7600) and older are explicitly blocked at startup.
-
 ---
 
 ## Getting Started
 
 ### Option A — Download release
-
 1. Go to the [Releases](../../releases) page
-2. Download `Hosts.File.Recovery.Tool.exe`
+2. Download `Hosts File Recovery Tool.exe`
 3. Right-click → **Run as administrator**
 
 ### Option B — Build from source
-
 ```
-git clone https://github.com/ThanhCode93x/Hosts-File-Recovery-Tool.git
+git clone https://github.com/ThanhNguyenVN93/Hosts-File-Recovery-Tool.git
 ```
-
-Open `frm_hosts_file_recovery.slnx` in **Visual Studio 2022** (or later) and press **Ctrl + Shift + B**.
-
----
-
-## Usage
-
-| Action | How |
-|---|---|
-| View hosts file | Displayed automatically on startup |
-| Back up current file | Click **Back Up** |
-| Restore Windows default | Click **Restore Default** → confirm |
-| Restore a saved backup | Select a `.bak` entry from the dropdown → click **Restore from Backup** → confirm |
-| Refresh status | Click **Refresh** |
-
-Backups are saved to:
-
-```
-%ProgramData%\HostsFileRecoveryTool\Backups\
-```
-
-named `hosts_YYYYMMDD_HHmmss_fff.bak` (manual) or `autosave_before_restore_YYYYMMDD_HHmmss_fff.bak` (automatic, taken right before a restore overwrites the file). This folder is created with an ACL restricted to Administrators/SYSTEM — see [Security Notes](#security-notes).
-
----
-
-## Project Structure
-
-```
-frm_hosts_file_recovery/
-├── Form1.cs                  # Main form — all application logic
-├── Form1.Designer.cs         # Auto-generated UI layout
-├── Program.cs                # Entry point — UAC + OS version guard
-├── Properties/
-│   └── AssemblyInfo.cs       # Assembly metadata
-├── app.ico                   # Application icon (48/32/16 px)
-└── app.manifest              # UAC manifest (requireAdministrator)
-```
-
-> Backups live outside this folder, under `%ProgramData%\HostsFileRecoveryTool\Backups\` — see [Usage](#usage).
-
----
-
-## Security Notes
-
-- The `hosts` file is re-locked as **Read-Only** after every write to reduce the attack surface for malware that modifies it
-- Backups live under `%ProgramData%\HostsFileRecoveryTool\Backups\` with an ACL restricted to **Administrators/SYSTEM only**. This matters because the tool runs elevated and restores a selected `.bak` file by writing its content straight into the system `hosts` file: if the backup folder were world-writable (e.g. sitting next to the `.exe` on the Desktop/Downloads), a non-elevated process could plant a malicious `.bak` file there and have it silently written to the system `hosts` file the next time an admin clicks "Restore from Backup"
-- Restores are written atomically (temp file + swap) so a crash or power loss mid-write can't leave the `hosts` file truncated
-- The tool itself requires Administrator rights — never run untrusted executables with elevated privileges
-- Always verify the source when downloading pre-built binaries
-
----
-
-## License
-
-This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
+Open `frm_hosts_file_recovery.slnx` in **Visual Studio 2022** (or later) and build `Release`.

@@ -36,6 +36,7 @@ namespace frm_hosts_file_recovery
             this.pnlNavIndicator = new Panel();
             this.pnlSidebarBottom = new Panel();
             this.lblStatus = new Label();
+            this.btnToggleTheme = new Button();
             this.btnHideToTray = new Button();
 
             // Main Canvas
@@ -54,9 +55,14 @@ namespace frm_hosts_file_recovery
             this.btnRestoreDefault = new Button();
             this.btnFlushDns = new Button();
             this.btnToggleReadOnly = new Button();
+            this.btnHealthCheck = new Button();
+            this.btnCleanDupes = new Button();
             this.btnOpenHostsFolder = new Button();
             this.btnRefresh = new Button();
             this.cardHostsEditor = new Panel();
+            this.pnlHostsSearch = new Panel();
+            this.txtHostsSearch = new TextBox();
+            this.btnHostsFindNext = new Button();
             this.txtHostsContent = new TextBox();
             this.cardQuickRestore = new Panel();
             this.lblBackupList = new Label();
@@ -69,6 +75,7 @@ namespace frm_hosts_file_recovery
             this.lblDomainInput = new Label();
             this.txtDomainInput = new TextBox();
             this.chkAutoWww = new CheckBox();
+            this.chkIncludeIpv6 = new CheckBox();
             this.btnBlockDomain = new Button();
             this.btnTestDns = new Button();
             this.btnPresets = new Button();
@@ -182,16 +189,29 @@ namespace frm_hosts_file_recovery
             this.btnNavBackups.Click += (s, e) => SwitchPage(2);
 
             this.pnlSidebarBottom.Dock = DockStyle.Bottom;
-            this.pnlSidebarBottom.Height = 128;
-            this.pnlSidebarBottom.Padding = new Padding(16, 10, 16, 16);
+            this.pnlSidebarBottom.Height = 166;
+            this.pnlSidebarBottom.Padding = new Padding(16, 10, 16, 14);
 
-            this.lblStatus.Location = new Point(16, 8);
+            this.lblStatus.Location = new Point(16, 6);
             this.lblStatus.Size = new Size(188, 62);
             this.lblStatus.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             this.lblStatus.ForeColor = Color.FromArgb(134, 239, 172);
+            this.lblStatus.UseMnemonic = false;
             this.lblStatus.Text = "Checking hosts...";
 
-            this.btnHideToTray.Location = new Point(16, 78);
+            this.btnToggleTheme.Location = new Point(16, 74);
+            this.btnToggleTheme.Size = new Size(188, 34);
+            this.btnToggleTheme.FlatStyle = FlatStyle.Flat;
+            this.btnToggleTheme.BackColor = Color.FromArgb(33, 40, 48);
+            this.btnToggleTheme.ForeColor = Color.FromArgb(201, 209, 217);
+            this.btnToggleTheme.Font = new Font("Segoe UI", 9F);
+            this.btnToggleTheme.FlatAppearance.BorderSize = 1;
+            this.btnToggleTheme.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61);
+            this.btnToggleTheme.Text = "Dark Mode";
+            this.btnToggleTheme.Cursor = Cursors.Hand;
+            this.btnToggleTheme.Click += this.btnToggleTheme_Click;
+
+            this.btnHideToTray.Location = new Point(16, 114);
             this.btnHideToTray.Size = new Size(188, 34);
             this.btnHideToTray.FlatStyle = FlatStyle.Flat;
             this.btnHideToTray.BackColor = Color.FromArgb(33, 40, 48);
@@ -204,6 +224,7 @@ namespace frm_hosts_file_recovery
             this.btnHideToTray.Click += this.tsbHideToTray_Click;
 
             this.pnlSidebarBottom.Controls.Add(this.lblStatus);
+            this.pnlSidebarBottom.Controls.Add(this.btnToggleTheme);
             this.pnlSidebarBottom.Controls.Add(this.btnHideToTray);
 
             this.pnlSidebar.Controls.Add(this.pnlNavIndicator);
@@ -328,6 +349,14 @@ namespace frm_hosts_file_recovery
             this.btnToggleReadOnly.Margin = new Padding(0, 0, 6, 6);
             this.btnToggleReadOnly.Click += this.btnToggleReadOnly_Click;
 
+            StyleActionBtn(this.btnHealthCheck, "Health Check", 0, 0, 104, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnHealthCheck.Margin = new Padding(0, 0, 6, 6);
+            this.btnHealthCheck.Click += this.btnHealthCheck_Click;
+
+            StyleActionBtn(this.btnCleanDupes, "Clean Dupes", 0, 0, 100, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnCleanDupes.Margin = new Padding(0, 0, 6, 6);
+            this.btnCleanDupes.Click += this.btnCleanDupes_Click;
+
             StyleActionBtn(this.btnOpenHostsFolder, "Folder", 0, 0, 66, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
             this.btnOpenHostsFolder.Margin = new Padding(0, 0, 6, 6);
             this.btnOpenHostsFolder.Click += this.btnOpenHostsFolder_Click;
@@ -339,7 +368,8 @@ namespace frm_hosts_file_recovery
             flowHostsLeft.Controls.AddRange(new Control[]
             {
                 this.chkEditMode, this.btnSaveHosts, this.btnBackup, this.btnRestoreDefault,
-                this.btnFlushDns, this.btnToggleReadOnly, this.btnOpenHostsFolder, this.btnRefresh
+                this.btnFlushDns, this.btnToggleReadOnly, this.btnHealthCheck, this.btnCleanDupes,
+                this.btnOpenHostsFolder, this.btnRefresh
             });
             this.cardHostsToolbar.Controls.Add(flowHostsLeft);
 
@@ -348,6 +378,33 @@ namespace frm_hosts_file_recovery
             this.cardHostsEditor.Padding = new Padding(12);
             this.cardHostsEditor.Paint += DrawCardBorder;
             this.cardHostsEditor.Resize += InvalidateOnResize;
+
+            this.pnlHostsSearch.Dock = DockStyle.Top;
+            this.pnlHostsSearch.Height = 32;
+            this.pnlHostsSearch.Padding = new Padding(0, 0, 0, 6);
+
+            var lblSearchHosts = new Label
+            {
+                Dock = DockStyle.Left,
+                Width = 64,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Font = new Font("Segoe UI", 8.5F),
+                ForeColor = Color.FromArgb(100, 116, 139),
+                Text = "Find (Ctrl+F):"
+            };
+            this.txtHostsSearch.Dock = DockStyle.Fill;
+            this.txtHostsSearch.Font = new Font("Consolas", 9F);
+            this.txtHostsSearch.BorderStyle = BorderStyle.FixedSingle;
+            this.txtHostsSearch.KeyDown += this.txtHostsSearch_KeyDown;
+
+            StyleActionBtn(this.btnHostsFindNext, "Find Next", 0, 0, 86, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnHostsFindNext.Height = 24;
+            this.btnHostsFindNext.Dock = DockStyle.Right;
+            this.btnHostsFindNext.Click += this.btnHostsFindNext_Click;
+
+            this.pnlHostsSearch.Controls.Add(this.txtHostsSearch);
+            this.pnlHostsSearch.Controls.Add(lblSearchHosts);
+            this.pnlHostsSearch.Controls.Add(this.btnHostsFindNext);
 
             this.txtHostsContent.Dock = DockStyle.Fill;
             this.txtHostsContent.Multiline = true;
@@ -359,6 +416,7 @@ namespace frm_hosts_file_recovery
             this.txtHostsContent.ForeColor = Color.FromArgb(30, 41, 59);
             this.txtHostsContent.BorderStyle = BorderStyle.None;
             this.cardHostsEditor.Controls.Add(this.txtHostsContent);
+            this.cardHostsEditor.Controls.Add(this.pnlHostsSearch);
 
             this.cardQuickRestore.Dock = DockStyle.Bottom;
             this.cardQuickRestore.Height = 52;
@@ -441,7 +499,13 @@ namespace frm_hosts_file_recovery
             this.chkAutoWww.Checked = true;
             this.chkAutoWww.Font = new Font("Segoe UI", 8.5F);
             this.chkAutoWww.Text = "+ www.";
-            this.chkAutoWww.Margin = new Padding(0, 7, 8, 0);
+            this.chkAutoWww.Margin = new Padding(0, 7, 6, 0);
+
+            this.chkIncludeIpv6.AutoSize = true;
+            this.chkIncludeIpv6.Checked = false;
+            this.chkIncludeIpv6.Font = new Font("Segoe UI", 8.5F);
+            this.chkIncludeIpv6.Text = "+ IPv6";
+            this.chkIncludeIpv6.Margin = new Padding(0, 7, 8, 0);
 
             StyleActionBtn(this.btnBlockDomain, "Block", 0, 0, 74, Color.FromArgb(220, 38, 38), Color.White);
             this.btnBlockDomain.Margin = new Padding(0, 0, 6, 0);
@@ -465,18 +529,20 @@ namespace frm_hosts_file_recovery
 
             flowBlockBtns.Controls.AddRange(new Control[]
             {
-                this.chkAutoWww, this.btnBlockDomain, this.btnTestDns, this.btnPresets, this.btnImportTxt, this.btnExportTxt
+                this.chkAutoWww, this.chkIncludeIpv6, this.btnBlockDomain, this.btnTestDns, this.btnPresets, this.btnImportTxt, this.btnExportTxt
             });
 
             var mnuPresetSocial = new ToolStripMenuItem("Social Media (Facebook, TikTok, Instagram, X)");
-            mnuPresetSocial.Click += (s, e) => ApplyPreset("Social Media", new[] { "facebook.com", "fb.com", "instagram.com", "tiktok.com", "threads.net", "x.com", "twitter.com" });
+            mnuPresetSocial.Click += (s, e) => ApplyPreset("Social", new[] { "facebook.com", "fb.com", "instagram.com", "tiktok.com", "threads.net", "x.com", "twitter.com" });
             var mnuPresetVideo = new ToolStripMenuItem("Video & Streaming (YouTube, Twitch, Netflix)");
-            mnuPresetVideo.Click += (s, e) => ApplyPreset("Video & Streaming", new[] { "youtube.com", "youtu.be", "twitch.tv", "netflix.com" });
+            mnuPresetVideo.Click += (s, e) => ApplyPreset("Video", new[] { "youtube.com", "youtu.be", "twitch.tv", "netflix.com" });
             var mnuPresetChat = new ToolStripMenuItem("Messaging & Chat (Zalo, Discord, WhatsApp)");
-            mnuPresetChat.Click += (s, e) => ApplyPreset("Messaging & Chat", new[] { "zalo.me", "chat.zalo.me", "discord.com", "web.whatsapp.com" });
+            mnuPresetChat.Click += (s, e) => ApplyPreset("Chat", new[] { "zalo.me", "chat.zalo.me", "discord.com", "web.whatsapp.com" });
             var mnuPresetGames = new ToolStripMenuItem("Gaming Portals (GameVui, TroChoiViet, Y8, Poki)");
-            mnuPresetGames.Click += (s, e) => ApplyPreset("Gaming Portals", new[] { "gamevui.vn", "trochoiviet.com", "y8.com", "poki.com" });
-            this.presetsMenu.Items.AddRange(new ToolStripItem[] { mnuPresetSocial, mnuPresetVideo, mnuPresetChat, mnuPresetGames });
+            mnuPresetGames.Click += (s, e) => ApplyPreset("Gaming", new[] { "gamevui.vn", "trochoiviet.com", "y8.com", "poki.com" });
+            var mnuPresetCommunity = new ToolStripMenuItem("Community: StevenBlack Ads + Malware List (Online)");
+            mnuPresetCommunity.Click += this.mnuPresetCommunity_Click;
+            this.presetsMenu.Items.AddRange(new ToolStripItem[] { mnuPresetSocial, mnuPresetVideo, mnuPresetChat, mnuPresetGames, new ToolStripSeparator(), mnuPresetCommunity });
 
             pnlBlockRow.Controls.Add(pnlTxtWrap);
             pnlBlockRow.Controls.Add(flowBlockBtns);
@@ -742,21 +808,26 @@ namespace frm_hosts_file_recovery
             this.toolTip.SetToolTip(this.btnNavHosts, "View, edit, back up, and restore the Windows hosts file");
             this.toolTip.SetToolTip(this.btnNavBlocker, "Block/unblock domains, import/export .txt lists, and manage browser DoH");
             this.toolTip.SetToolTip(this.btnNavBackups, "Manage saved .bak snapshots in %ProgramData%");
-            this.toolTip.SetToolTip(this.btnHideToTray, "Minimize Hosts Guard to the system tray");
+            this.toolTip.SetToolTip(this.btnToggleTheme, "Switch between Light and Dark mode");
+            this.toolTip.SetToolTip(this.btnHideToTray, "Minimize Hosts Guard to the system tray (Global Hotkey: Ctrl+Alt+Shift+H)");
 
             this.toolTip.SetToolTip(this.chkEditMode, "Unlock the editor below to manually edit the hosts file");
-            this.toolTip.SetToolTip(this.btnSaveHosts, "Atomically save manual edits to hosts and flush DNS cache");
+            this.toolTip.SetToolTip(this.btnSaveHosts, "Atomically save manual edits to hosts and flush DNS cache (Ctrl+S)");
             this.toolTip.SetToolTip(this.btnBackup, "Create a timestamped backup snapshot in secured %ProgramData%");
             this.toolTip.SetToolTip(this.btnRestoreDefault, "Restore Windows default hosts (auto-snapshots current file first)");
             this.toolTip.SetToolTip(this.btnFlushDns, "Flush Windows DNS resolver cache immediately (DnsFlushResolverCache)");
             this.toolTip.SetToolTip(this.btnToggleReadOnly, "Toggle Read-Only protection attribute on the hosts file");
+            this.toolTip.SetToolTip(this.btnHealthCheck, "Scan hosts for suspicious custom IP redirects, duplicates, and malformed lines");
+            this.toolTip.SetToolTip(this.btnCleanDupes, "Remove duplicate hosts entries while preserving comments");
+            this.toolTip.SetToolTip(this.txtHostsSearch, "Search text inside the hosts file (Ctrl+F, press Enter for next match)");
             this.toolTip.SetToolTip(this.btnOpenHostsFolder, "Open C:\\Windows\\System32\\drivers\\etc in Explorer");
-            this.toolTip.SetToolTip(this.btnRefresh, "Reload hosts file, backup list, and browser policy status");
+            this.toolTip.SetToolTip(this.btnRefresh, "Reload hosts file, backup list, and browser policy status (F5)");
             this.toolTip.SetToolTip(this.cboBackups, "Select a backup snapshot to restore");
             this.toolTip.SetToolTip(this.btnRestoreSelected, "Restore hosts from the selected backup (auto-snapshots current file first)");
 
             this.toolTip.SetToolTip(this.txtDomainInput, "Enter one or more domains separated by commas or semicolons, then press Enter");
             this.toolTip.SetToolTip(this.chkAutoWww, "Automatically include www.<domain> when blocking root domains");
+            this.toolTip.SetToolTip(this.chkIncludeIpv6, "Also add IPv6 sinkhole (:: <domain>) for networks with IPv6 enabled");
             this.toolTip.SetToolTip(this.btnBlockDomain, "Add 0.0.0.0 entries for the entered domain(s) and flush DNS");
             this.toolTip.SetToolTip(this.btnTestDns, "Test how Windows currently resolves the entered or selected domain");
             this.toolTip.SetToolTip(this.btnPresets, "Quickly block common categories (Social Media, Video, Chat, Gaming)");
@@ -782,8 +853,10 @@ namespace frm_hosts_file_recovery
             // ═════════════════════════════════════════════════════════════════
             this.AutoScaleDimensions = new SizeF(6F, 13F);
             this.AutoScaleMode = AutoScaleMode.Font;
-            this.ClientSize = new Size(1060, 640);
-            this.MinimumSize = new Size(880, 560);
+            this.KeyPreview = true;
+            this.KeyDown += this.Form1_KeyDown;
+            this.ClientSize = new Size(1080, 650);
+            this.MinimumSize = new Size(900, 580);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Name = "Form1";
             this.Text = "Hosts Guard — Recovery & Policy Manager";
@@ -897,6 +970,7 @@ namespace frm_hosts_file_recovery
         private Panel pnlNavIndicator;
         private Panel pnlSidebarBottom;
         private Label lblStatus;
+        private Button btnToggleTheme;
         private Button btnHideToTray;
 
         private Panel pnlMain;
@@ -913,9 +987,14 @@ namespace frm_hosts_file_recovery
         private Button btnRestoreDefault;
         private Button btnFlushDns;
         private Button btnToggleReadOnly;
+        private Button btnHealthCheck;
+        private Button btnCleanDupes;
         private Button btnOpenHostsFolder;
         private Button btnRefresh;
         private Panel cardHostsEditor;
+        private Panel pnlHostsSearch;
+        private TextBox txtHostsSearch;
+        private Button btnHostsFindNext;
         private TextBox txtHostsContent;
         private Panel cardQuickRestore;
         private Label lblBackupList;
@@ -927,6 +1006,7 @@ namespace frm_hosts_file_recovery
         private Label lblDomainInput;
         private TextBox txtDomainInput;
         private CheckBox chkAutoWww;
+        private CheckBox chkIncludeIpv6;
         private Button btnBlockDomain;
         private Button btnTestDns;
         private Button btnPresets;
