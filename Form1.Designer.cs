@@ -66,6 +66,7 @@ namespace frm_hosts_file_recovery
             this.btnRefresh = new Button();
             this.cardHostsEditor = new Panel();
             this.pnlHostsSearch = new Panel();
+            this.lblSearchHosts = new Label();
             this.txtHostsSearch = new TextBox();
             this.btnHostsFindNext = new Button();
             this.txtHostsContent = new TextBox();
@@ -89,6 +90,7 @@ namespace frm_hosts_file_recovery
             this.presetsMenu = new ContextMenuStrip(this.components);
             this.cardBlockedList = new Panel();
             this.lblBlockedHeader = new Label();
+            this.lblFilter = new Label();
             this.txtBlockFilter = new TextBox();
             this.lstBlockedDomains = new ListBox();
             this.pnlBlockedListFooter = new Panel();
@@ -392,8 +394,7 @@ namespace frm_hosts_file_recovery
             this.pageHosts.Dock = DockStyle.Fill;
 
             this.cardHostsToolbar.Dock = DockStyle.Top;
-            this.cardHostsToolbar.AutoSize = true;
-            this.cardHostsToolbar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            this.cardHostsToolbar.Height = 56;
             this.cardHostsToolbar.BackColor = Color.White;
             this.cardHostsToolbar.Padding = new Padding(12, 10, 12, 4);
             this.cardHostsToolbar.Paint += DrawCardBorder;
@@ -407,6 +408,10 @@ namespace frm_hosts_file_recovery
                 WrapContents = true,
                 AutoScroll = false,
                 Margin = new Padding(0)
+            };
+            flowHostsLeft.SizeChanged += (s, e) =>
+            {
+                this.cardHostsToolbar.Height = flowHostsLeft.Height + 16;
             };
 
             this.chkEditMode.Appearance = Appearance.Button;
@@ -477,15 +482,12 @@ namespace frm_hosts_file_recovery
             this.pnlHostsSearch.Height = 32;
             this.pnlHostsSearch.Padding = new Padding(0, 0, 0, 6);
 
-            var lblSearchHosts = new Label
-            {
-                Dock = DockStyle.Left,
-                Width = 64,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Font = new Font("Segoe UI", 8.5F),
-                ForeColor = Color.FromArgb(100, 116, 139),
-                Text = "Find (Ctrl+F):"
-            };
+            this.lblSearchHosts.Dock = DockStyle.Left;
+            this.lblSearchHosts.Width = 92;
+            this.lblSearchHosts.TextAlign = ContentAlignment.MiddleLeft;
+            this.lblSearchHosts.Font = new Font("Segoe UI", 8.5F);
+            this.lblSearchHosts.ForeColor = Color.FromArgb(100, 116, 139);
+            this.lblSearchHosts.Text = "Find (Ctrl+F):";
             this.txtHostsSearch.Dock = DockStyle.Fill;
             this.txtHostsSearch.Font = new Font("Consolas", 9F);
             this.txtHostsSearch.BorderStyle = BorderStyle.FixedSingle;
@@ -497,7 +499,7 @@ namespace frm_hosts_file_recovery
             this.btnHostsFindNext.Click += this.btnHostsFindNext_Click;
 
             this.pnlHostsSearch.Controls.Add(this.txtHostsSearch);
-            this.pnlHostsSearch.Controls.Add(lblSearchHosts);
+            this.pnlHostsSearch.Controls.Add(this.lblSearchHosts);
             this.pnlHostsSearch.Controls.Add(this.btnHostsFindNext);
 
             this.txtHostsContent.Dock = DockStyle.Fill;
@@ -660,21 +662,18 @@ namespace frm_hosts_file_recovery
             this.lblBlockedHeader.Text = "Blocked domains in hosts (0):";
 
             var pnlFilterWrap = new Panel { Dock = DockStyle.Right, Width = 220 };
-            var lblFilter = new Label
-            {
-                Dock = DockStyle.Left,
-                Width = 44,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Font = new Font("Segoe UI", 8.5F),
-                ForeColor = Color.FromArgb(100, 116, 139),
-                Text = "Filter:"
-            };
+            this.lblFilter.Dock = DockStyle.Left;
+            this.lblFilter.Width = 48;
+            this.lblFilter.TextAlign = ContentAlignment.MiddleLeft;
+            this.lblFilter.Font = new Font("Segoe UI", 8.5F);
+            this.lblFilter.ForeColor = Color.FromArgb(100, 116, 139);
+            this.lblFilter.Text = "Filter:";
             this.txtBlockFilter.Dock = DockStyle.Fill;
             this.txtBlockFilter.Font = new Font("Consolas", 9F);
             this.txtBlockFilter.BorderStyle = BorderStyle.FixedSingle;
             this.txtBlockFilter.TextChanged += this.txtBlockFilter_TextChanged;
             pnlFilterWrap.Controls.Add(this.txtBlockFilter);
-            pnlFilterWrap.Controls.Add(lblFilter);
+            pnlFilterWrap.Controls.Add(this.lblFilter);
 
             pnlBlockedHeaderRow.Controls.Add(this.lblBlockedHeader);
             pnlBlockedHeaderRow.Controls.Add(pnlFilterWrap);
@@ -1397,6 +1396,7 @@ namespace frm_hosts_file_recovery
         private Button btnRefresh;
         private Panel cardHostsEditor;
         private Panel pnlHostsSearch;
+        private Label lblSearchHosts;
         private TextBox txtHostsSearch;
         private Button btnHostsFindNext;
         private TextBox txtHostsContent;
@@ -1419,6 +1419,7 @@ namespace frm_hosts_file_recovery
         private Button btnExportTxt;
         private Panel cardBlockedList;
         private Label lblBlockedHeader;
+        private Label lblFilter;
         private TextBox txtBlockFilter;
         private ListBox lstBlockedDomains;
         private Panel pnlBlockedListFooter;

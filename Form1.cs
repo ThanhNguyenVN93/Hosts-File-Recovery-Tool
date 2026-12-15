@@ -1316,10 +1316,16 @@ namespace frm_hosts_file_recovery
             btnBackup.Text = vi ? "Sao lưu" : "Back Up";
             btnRestoreDefault.Text = vi ? "Khôi phục gốc" : "Restore Default";
             btnFlushDns.Text = vi ? "Xóa DNS" : "Flush DNS";
+            bool isRo = File.Exists(HostsPath) && (File.GetAttributes(HostsPath) & FileAttributes.ReadOnly) != 0;
+            btnToggleReadOnly.Text = vi
+                ? (isRo ? "Mở khóa Hosts" : "Khóa Hosts")
+                : (isRo ? "Unlock Hosts" : "Lock Hosts");
             btnHealthCheck.Text = vi ? "Kiểm tra" : "Health Check";
             btnCleanDupes.Text = vi ? "Xóa trùng" : "Clean Dupes";
             btnOpenHostsFolder.Text = vi ? "Thư mục" : "Folder";
             btnRefresh.Text = vi ? "Làm mới" : "Refresh";
+            lblSearchHosts.Text = vi ? "Tìm (Ctrl+F):" : "Find (Ctrl+F):";
+            btnHostsFindNext.Text = vi ? "Tìm tiếp" : "Find Next";
             lblBackupList.Text = vi ? "Khôi phục nhanh:" : "Quick Restore:";
             btnRestoreSelected.Text = vi ? "Khôi phục bản chọn" : "Restore Selected";
 
@@ -1330,9 +1336,11 @@ namespace frm_hosts_file_recovery
             btnPresets.Text = vi ? "Gói sẵn ▼" : "Presets ▼";
             btnImportTxt.Text = vi ? "Nhập .txt" : "Import .txt";
             btnExportTxt.Text = vi ? "Xuất .txt" : "Export .txt";
+            lblFilter.Text = vi ? "Lọc:" : "Filter:";
             btnSelectAllBlocked.Text = vi ? "Chọn hết" : "Select All";
             btnUnblockSelected.Text = vi ? "Bỏ chọn" : "Unblock Selected";
             btnUnblockAll.Text = vi ? "Bỏ hết" : "Unblock All";
+            lblDohTitle.Text = vi ? "Chính sách DoH & URLBlocklist Trình duyệt" : "Browser DNS-over-HTTPS (DoH) & URLBlocklist Policy";
             btnEnforceDohOff.Text = vi ? "Tắt DoH Trình duyệt" : "Disable Browser DoH";
             btnResetDoh.Text = vi ? "Gỡ Policy" : "Reset Policies";
 
@@ -1342,6 +1350,7 @@ namespace frm_hosts_file_recovery
             btnMgrCompare.Text = vi ? "So sánh hiện tại" : "Compare with Current";
             btnMgrDelete.Text = vi ? "Xóa bản chọn" : "Delete Selected";
             btnMgrOpenFolder.Text = vi ? "Mở Thư mục" : "Open Folder";
+            lblPreviewHeader.Text = vi ? "Xem trước bản sao lưu" : "Backup Preview";
 
             // Page 4
             lblExeInput.Text = vi ? "Chặn game offline / file .exe toàn hệ thống (IFEO — chạy cả khi tắt app):" : "Block offline game or app .exe system-wide (IFEO — works even when Hosts Guard is closed):";
@@ -1366,7 +1375,78 @@ namespace frm_hosts_file_recovery
             btnCleanUninstall.Text = vi ? "Gỡ sạch (Reset hết)" : "Clean Uninstall (Reset All)";
 
             SwitchPage(_currentPageIndex);
+            ApplyTooltips(vi);
             SetFooter(vi ? "Đã chuyển sang Tiếng Việt." : "Switched language to English.");
+        }
+
+        private void ApplyTooltips(bool vi)
+        {
+            toolTip.SetToolTip(btnNavHosts, vi ? "Xem, sửa, sao lưu và khôi phục file hosts Windows" : "View, edit, back up, and restore the Windows hosts file");
+            toolTip.SetToolTip(btnNavBlocker, vi ? "Chặn/bỏ chặn tên miền, nhập/xuất .txt và tắt DoH trình duyệt" : "Block/unblock domains, import/export .txt lists, and manage browser DoH");
+            toolTip.SetToolTip(btnNavApps, vi ? "Chặn game offline và file .exe qua IFEO hoặc giám sát thư mục" : "Block offline games and .exe apps via IFEO or folder watcher");
+            toolTip.SetToolTip(btnNavBackups, vi ? "Quản lý các bản sao lưu .bak trong %ProgramData%" : "Manage saved .bak snapshots in %ProgramData%");
+            toolTip.SetToolTip(btnNavRepair, vi ? "Reset Proxy, Winsock, TCP/IP, xem nhật ký hoặc gỡ sạch ứng dụng" : "Reset Proxy, Winsock, TCP/IP, view activity log, or clean uninstall");
+
+            toolTip.SetToolTip(btnLanguage, vi ? "Đổi ngôn ngữ giao diện giữa English và Tiếng Việt" : "Switch interface language between English and Tiếng Việt");
+            toolTip.SetToolTip(btnCheckUpdates, vi ? "Kiểm tra bản cập nhật mới trên GitHub Releases" : "Check GitHub Releases for a newer version of Hosts Guard");
+            toolTip.SetToolTip(btnToggleTheme, vi ? "Chuyển đổi giữa giao diện Sáng và Tối" : "Switch between Light and Dark mode");
+            toolTip.SetToolTip(btnHideToTray, vi ? "Thu gọn Hosts Guard xuống khay hệ thống (Phím tắt: Ctrl+Alt+Shift+H)" : "Minimize Hosts Guard to the system tray (Global Hotkey: Ctrl+Alt+Shift+H)");
+
+            toolTip.SetToolTip(chkEditMode, vi ? "Mở khóa khung soạn thảo để sửa tay file hosts" : "Unlock the editor below to manually edit the hosts file");
+            toolTip.SetToolTip(btnSaveHosts, vi ? "Lưu an toàn nội dung đã sửa vào hosts và xóa cache DNS (Ctrl+S)" : "Atomically save manual edits to hosts and flush DNS cache (Ctrl+S)");
+            toolTip.SetToolTip(btnBackup, vi ? "Tạo bản sao lưu có dấu thời gian trong %ProgramData%" : "Create a timestamped backup snapshot in secured %ProgramData%");
+            toolTip.SetToolTip(btnRestoreDefault, vi ? "Khôi phục file hosts mặc định của Windows (tự sao lưu bản cũ trước)" : "Restore Windows default hosts (auto-snapshots current file first)");
+            toolTip.SetToolTip(btnFlushDns, vi ? "Xóa ngay bộ nhớ đệm DNS của Windows (DnsFlushResolverCache)" : "Flush Windows DNS resolver cache immediately (DnsFlushResolverCache)");
+            toolTip.SetToolTip(btnToggleReadOnly, vi ? "Bật/tắt thuộc tính Chỉ đọc (Read-Only) cho file hosts" : "Toggle Read-Only protection attribute on the hosts file");
+            toolTip.SetToolTip(btnHealthCheck, vi ? "Quét file hosts tìm dòng chuyển hướng IP lạ, dòng trùng hoặc lỗi cú pháp" : "Scan hosts for suspicious custom IP redirects, duplicates, and malformed lines");
+            toolTip.SetToolTip(btnCleanDupes, vi ? "Xóa các dòng hosts bị trùng lặp nhưng vẫn giữ nguyên chú thích" : "Remove duplicate hosts entries while preserving comments");
+            toolTip.SetToolTip(txtHostsSearch, vi ? "Tìm chữ trong file hosts (Ctrl+F, nhấn Enter để tìm tiếp)" : "Search text inside the hosts file (Ctrl+F, press Enter for next match)");
+            toolTip.SetToolTip(btnHostsFindNext, vi ? "Tìm vị trí khớp tiếp theo" : "Find next match");
+            toolTip.SetToolTip(btnOpenHostsFolder, vi ? "Mở thư mục C:\\Windows\\System32\\drivers\\etc trong Explorer" : "Open C:\\Windows\\System32\\drivers\\etc in Explorer");
+            toolTip.SetToolTip(btnRefresh, vi ? "Tải lại file hosts, danh sách backup và trạng thái DoH (F5)" : "Reload hosts file, backup list, and browser policy status (F5)");
+            toolTip.SetToolTip(cboBackups, vi ? "Chọn bản sao lưu muốn khôi phục" : "Select a backup snapshot to restore");
+            toolTip.SetToolTip(btnRestoreSelected, vi ? "Khôi phục hosts từ bản sao lưu đã chọn" : "Restore hosts from the selected backup (auto-snapshots current file first)");
+
+            toolTip.SetToolTip(txtDomainInput, vi ? "Nhập tên miền (cách nhau bằng dấu phẩy hoặc ;) rồi nhấn Enter" : "Enter one or more domains separated by commas or semicolons, then press Enter");
+            toolTip.SetToolTip(chkAutoWww, vi ? "Tự động chặn kèm biến thể www.<tên_miền>" : "Automatically include www.<domain> when blocking root domains");
+            toolTip.SetToolTip(chkIncludeIpv6, vi ? "Chặn thêm địa chỉ IPv6 (:: <tên_miền>) cho mạng có IPv6" : "Also add IPv6 sinkhole (:: <domain>) for networks with IPv6 enabled");
+            toolTip.SetToolTip(btnBlockDomain, vi ? "Thêm dòng chặn 0.0.0.0 cho tên miền vừa nhập và xóa cache DNS" : "Add 0.0.0.0 entries for the entered domain(s) and flush DNS");
+            toolTip.SetToolTip(btnTestDns, vi ? "Kiểm tra Windows hiện tại phân giải tên miền ra 0.0.0.0 hay IP thật" : "Test how Windows currently resolves the entered or selected domain");
+            toolTip.SetToolTip(btnPresets, vi ? "Chặn nhanh theo nhóm (Mạng xã hội, Video, Chat, Game, StevenBlack)" : "Quickly block common categories (Social Media, Video, Chat, Gaming)");
+            toolTip.SetToolTip(txtBlockFilter, vi ? "Lọc nhanh danh sách tên miền đang chặn" : "Filter the blocked domains list in real time");
+            toolTip.SetToolTip(btnImportTxt, vi ? "Nhập danh sách tên miền từ file .txt (hỗ trợ # comment, UTF-8/ANSI)" : "Import domains from .txt file(s) (# comments supported, UTF-8 or ANSI)");
+            toolTip.SetToolTip(btnExportTxt, vi ? "Xuất danh sách tên miền đang chặn ra file .txt" : "Export currently blocked domains to a .txt file");
+            toolTip.SetToolTip(lstBlockedDomains, vi ? "Chọn các tên miền cần bỏ chặn (giữ Ctrl/Shift để chọn nhiều)" : "Select domains to unblock (Ctrl/Shift for multi-select)");
+            toolTip.SetToolTip(btnSelectAllBlocked, vi ? "Chọn toàn bộ tên miền trong danh sách" : "Select all blocked domains in the list");
+            toolTip.SetToolTip(btnUnblockSelected, vi ? "Xóa các tên miền đã chọn khỏi file hosts và xóa cache DNS" : "Remove selected domains from hosts and flush DNS");
+            toolTip.SetToolTip(btnUnblockAll, vi ? "Xóa toàn bộ tên miền đang chặn khỏi file hosts" : "Remove all blocked domain entries from hosts");
+            toolTip.SetToolTip(btnToggleSafeSearch, vi ? "Bật hoặc tắt ép SafeSearch cho Google và Bing qua file hosts" : "Enforce or disable SafeSearch for Google & Bing via hosts");
+            toolTip.SetToolTip(btnEnforceDohOff, vi ? "Tắt DNS-over-HTTPS trên Chrome, Edge, Cốc Cốc, Brave, Firefox để hosts có hiệu lực" : "Disable DNS-over-HTTPS in Chrome, Edge, CocCoc, Brave & Firefox so hosts is respected");
+            toolTip.SetToolTip(btnResetDoh, vi ? "Gỡ bỏ các thiết lập DoH và URLBlocklist khỏi trình duyệt" : "Remove DoH and URLBlocklist policy overrides from supported browsers");
+
+            toolTip.SetToolTip(btnMgrBackupNow, vi ? "Tạo ngay một bản sao lưu mới của file hosts hiện tại" : "Create a new timestamped backup of the current hosts file");
+            toolTip.SetToolTip(btnMgrRestore, vi ? "Khôi phục file hosts từ bản sao lưu đang chọn" : "Restore hosts from the selected backup file");
+            toolTip.SetToolTip(btnMgrCompare, vi ? "So sánh sự khác biệt giữa bản sao lưu này và file hosts hiện tại" : "Compare the selected backup against the current hosts file");
+            toolTip.SetToolTip(btnMgrDelete, vi ? "Xóa vĩnh viễn bản sao lưu đang chọn" : "Permanently delete the selected backup file");
+            toolTip.SetToolTip(btnMgrOpenFolder, vi ? "Mở thư mục %ProgramData%\\HostsFileRecoveryTool\\Backups trong Explorer" : "Open %ProgramData%\\HostsFileRecoveryTool\\Backups in Explorer");
+
+            toolTip.SetToolTip(txtExeName, vi ? "Nhập tên file .exe (vd: gta_sa.exe) hoặc bấm Chọn .exe..." : "Enter an executable name (e.g. gta_sa.exe) or browse for it");
+            toolTip.SetToolTip(btnBrowseExe, vi ? "Chọn file .exe game hoặc ứng dụng muốn chặn" : "Pick an .exe game or application to block");
+            toolTip.SetToolTip(btnBlockExe, vi ? "Chặn file .exe toàn hệ thống qua Windows IFEO (không cần mở app)" : "Block the .exe system-wide using Windows IFEO (no background process needed)");
+            toolTip.SetToolTip(btnUnblockExe, vi ? "Gỡ chặn IFEO cho các file .exe đã chọn" : "Remove IFEO block for selected .exe entries");
+            toolTip.SetToolTip(btnUnblockAllExes, vi ? "Gỡ toàn bộ danh sách chặn .exe do Hosts Guard tạo" : "Remove all Hosts Guard IFEO blocks");
+            toolTip.SetToolTip(btnAddGameFolder, vi ? "Thêm thư mục game để chặn mọi .exe bên trong" : "Add a game folder to block all .exe files inside it");
+            toolTip.SetToolTip(btnRemoveGameFolder, vi ? "Gỡ thư mục đang chọn khỏi danh sách giám sát" : "Remove the selected folder from the watcher list");
+            toolTip.SetToolTip(chkFolderWatcher, vi ? "Tự động đóng game chạy từ thư mục bị chặn mỗi 1.5 giây khi app đang chạy" : "Continuously monitor and close games launched from blocked folders while running");
+
+            toolTip.SetToolTip(chkRepairProxy, vi ? "Tắt proxy IE/Windows và reset WinHTTP proxy (sửa lỗi adware chiếm proxy)" : "Disable IE/Windows proxy and reset WinHTTP proxy (fixes adware proxy hijacks)");
+            toolTip.SetToolTip(chkRepairWinsock, vi ? "Đặt lại danh mục Winsock của Windows (netsh winsock reset)" : "Reset Windows Winsock catalog (netsh winsock reset)");
+            toolTip.SetToolTip(chkRepairTcpIp, vi ? "Đặt lại ngăn xếp mạng TCP/IP của Windows (netsh int ip reset)" : "Reset Windows TCP/IP stack (netsh int ip reset)");
+            toolTip.SetToolTip(btnRunRepairs, vi ? "Thực thi các tác vụ sửa mạng đã chọn" : "Execute the selected network and policy repair actions");
+            toolTip.SetToolTip(btnRefreshLog, vi ? "Tải lại nhật ký hoạt động gần đây" : "Reload recent Hosts Guard activity entries");
+            toolTip.SetToolTip(txtActivityLog, vi ? "Nhật ký các lần sửa hosts và sửa mạng lưu trong %ProgramData%" : "Recent hosts and network repair actions stored in %ProgramData%");
+            toolTip.SetToolTip(chkRememberUi, vi ? "Tự nhớ kích thước cửa sổ, Chế độ Tối và Ngôn ngữ cho lần mở sau" : "Save window size, Dark Mode, and Language across restarts");
+            toolTip.SetToolTip(btnCleanUninstall, vi ? "Khôi phục hosts gốc, gỡ hết IFEO/DoH của Hosts Guard và xóa dữ liệu trong %ProgramData%" : "Restore default hosts, remove all Hosts Guard IFEO/DoH policies, and delete %ProgramData% data");
         }
 
         private async void btnCheckUpdates_Click(object sender, EventArgs e)
@@ -1533,6 +1613,28 @@ namespace frm_hosts_file_recovery
             Label[] labels = { lblBackupList, lblDomainInput, lblBlockedHeader, lblDohTitle, lblPreviewHeader, lblExeInput, lblBlockedExesHeader, lblBlockedFoldersHeader, lblRepairTitle, lblLogHeader };
             foreach (var l in labels)
                 l.ForeColor = textPrimary;
+
+            lblSearchHosts.ForeColor = textMuted;
+            lblFilter.ForeColor = textMuted;
+
+            Color secBtnBg = dark ? Color.FromArgb(33, 40, 48) : Color.FromArgb(248, 250, 252);
+            Color secBtnFg = dark ? Color.FromArgb(230, 237, 243) : Color.FromArgb(30, 41, 59);
+            Button[] secBtns =
+            {
+                btnFlushDns, btnToggleReadOnly, btnHealthCheck, btnCleanDupes, btnOpenHostsFolder, btnRefresh,
+                btnHostsFindNext, btnTestDns, btnExportTxt, btnSelectAllBlocked, btnResetDoh,
+                btnMgrOpenFolder, btnBrowseExe, btnRemoveGameFolder, btnRefreshLog
+            };
+            foreach (var b in secBtns)
+            {
+                b.BackColor = secBtnBg;
+                b.ForeColor = secBtnFg;
+            }
+            if (!chkEditMode.Checked)
+            {
+                chkEditMode.BackColor = secBtnBg;
+                chkEditMode.ForeColor = secBtnFg;
+            }
 
             chkAutoWww.ForeColor = textPrimary;
             chkIncludeIpv6.ForeColor = textPrimary;

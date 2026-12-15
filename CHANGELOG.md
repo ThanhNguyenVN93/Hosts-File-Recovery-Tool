@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.4.8]
+
+### Fixed
+- **Toolbar Wrapping Height**: Automatically resize `cardHostsToolbar` height to match wrapped button rows so row 2 (`Folder` / `Refresh`) is never clipped.
+- **Full Tooltip & Dark Mode Sync**: Translated all tooltips into Vietnamese when `Tiếng Việt` is selected, translated `Find`/`Find Next`/`Filter`/`Lock Hosts` labels, and themed secondary buttons in Dark Mode.
+
+---
+
 ## [1.4.7]
 
 ### Added
