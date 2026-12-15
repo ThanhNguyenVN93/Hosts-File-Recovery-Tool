@@ -9,6 +9,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using frm_hosts_file_recovery.Services;
 
 namespace frm_hosts_file_recovery
 {
@@ -1239,6 +1240,53 @@ namespace frm_hosts_file_recovery
             MessageBox.Show(
                 "An unexpected error occurred:\n\n" + ex.Message,
                 "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        private async void btnCheckUpdates_Click(object sender, EventArgs e)
+        {
+            btnCheckUpdates.Enabled = false;
+            mnuTrayCheckUpdates.Enabled = false;
+            SetFooter("Checking GitHub Releases for updates...");
+            try
+            {
+                Version current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+                ReleaseAssetInfo release = await UpdateService.CheckForUpdateAsync(current);
+                if (release == null)
+                {
+                    SetFooter($"You are on the latest version (v{current.Major}.{current.Minor}.{current.Build}).");
+                    MessageBox.Show(
+                        $"You are already running the latest version (v{current.Major}.{current.Minor}.{current.Build}).",
+                        "No Updates Available", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                var confirm = MessageBox.Show(
+                    $"A new version is available: {release.TagName} (current: v{current.Major}.{current.Minor}.{current.Build}).\n\n" +
+                    "Download, verify SHA-256 checksum, and restart Hosts Guard?",
+                    "Update Available", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (confirm != DialogResult.Yes)
+                {
+                    SetFooter("Update cancelled.");
+                    return;
+                }
+
+                SetFooter($"Downloading and verifying {release.ZipName}...");
+                string stagedExe = await UpdateService.DownloadAndStageUpdateAsync(release);
+
+                trayIcon.Visible = false;
+                UpdateService.ApplyStagedUpdateAndRestart(stagedExe, Application.ExecutablePath, Program.ReleaseSingleInstanceMutex);
+                Application.Exit();
+            }
+            catch (Exception ex)
+            {
+                SetFooter("Update check failed.");
+                MessageBox.Show("Update failed:\n\n" + ex.Message, "Update Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                btnCheckUpdates.Enabled = true;
+                mnuTrayCheckUpdates.Enabled = true;
+            }
         }
 
         private void btnToggleTheme_Click(object sender, EventArgs e)

@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.4.3]
+
+### Added
+- **Auto-Update via GitHub Releases (`Services/UpdateService.cs`)**:
+  - Added **Check for Updates** button in the Sidebar and **Check for Updates...** in the System Tray menu.
+  - Enforces HTTPS + trusted GitHub redirect allowlist (`github.com`, `*.githubusercontent.com`), verifies `SHA256SUMS.txt` before extracting, and blocks Zip-Slip & Zip-Bomb archives.
+  - Releases the single-instance `Mutex` before restarting and cleans up `.old` binary on next launch.
+  - Added `--self-test` CLI flag covering version parsing, release parsing, SHA-256 verification, and Zip-Slip rejection.
+  - Updated CI workflow to publish `HostsGuard-v{ver}-win-x64.zip` and `SHA256SUMS.txt` on `v*` tags.
+
+---
+
 ## [1.4.2]
 
 ### Added

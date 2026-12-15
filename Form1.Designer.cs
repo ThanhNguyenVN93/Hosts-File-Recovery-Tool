@@ -37,6 +37,7 @@ namespace frm_hosts_file_recovery
             this.pnlNavIndicator = new Panel();
             this.pnlSidebarBottom = new Panel();
             this.lblStatus = new Label();
+            this.btnCheckUpdates = new Button();
             this.btnToggleTheme = new Button();
             this.btnHideToTray = new Button();
 
@@ -145,6 +146,7 @@ namespace frm_hosts_file_recovery
             // System Tray
             this.trayMenu = new ContextMenuStrip(this.components);
             this.mnuTrayOpen = new ToolStripMenuItem();
+            this.mnuTrayCheckUpdates = new ToolStripMenuItem();
             this.mnuTrayFlushDns = new ToolStripMenuItem();
             this.mnuTrayRestoreDefault = new ToolStripMenuItem();
             this.mnuTrayExit = new ToolStripMenuItem();
@@ -221,7 +223,7 @@ namespace frm_hosts_file_recovery
             this.btnNavBackups.Click += (s, e) => SwitchPage(2);
 
             this.pnlSidebarBottom.Dock = DockStyle.Bottom;
-            this.pnlSidebarBottom.Height = 166;
+            this.pnlSidebarBottom.Height = 204;
             this.pnlSidebarBottom.Padding = new Padding(16, 10, 16, 14);
 
             this.lblStatus.Location = new Point(16, 6);
@@ -231,7 +233,19 @@ namespace frm_hosts_file_recovery
             this.lblStatus.UseMnemonic = false;
             this.lblStatus.Text = "Checking hosts...";
 
-            this.btnToggleTheme.Location = new Point(16, 74);
+            this.btnCheckUpdates.Location = new Point(16, 74);
+            this.btnCheckUpdates.Size = new Size(188, 34);
+            this.btnCheckUpdates.FlatStyle = FlatStyle.Flat;
+            this.btnCheckUpdates.BackColor = Color.FromArgb(33, 40, 48);
+            this.btnCheckUpdates.ForeColor = Color.FromArgb(201, 209, 217);
+            this.btnCheckUpdates.Font = new Font("Segoe UI", 9F);
+            this.btnCheckUpdates.FlatAppearance.BorderSize = 1;
+            this.btnCheckUpdates.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61);
+            this.btnCheckUpdates.Text = "Check for Updates";
+            this.btnCheckUpdates.Cursor = Cursors.Hand;
+            this.btnCheckUpdates.Click += this.btnCheckUpdates_Click;
+
+            this.btnToggleTheme.Location = new Point(16, 114);
             this.btnToggleTheme.Size = new Size(188, 34);
             this.btnToggleTheme.FlatStyle = FlatStyle.Flat;
             this.btnToggleTheme.BackColor = Color.FromArgb(33, 40, 48);
@@ -243,7 +257,7 @@ namespace frm_hosts_file_recovery
             this.btnToggleTheme.Cursor = Cursors.Hand;
             this.btnToggleTheme.Click += this.btnToggleTheme_Click;
 
-            this.btnHideToTray.Location = new Point(16, 114);
+            this.btnHideToTray.Location = new Point(16, 154);
             this.btnHideToTray.Size = new Size(188, 34);
             this.btnHideToTray.FlatStyle = FlatStyle.Flat;
             this.btnHideToTray.BackColor = Color.FromArgb(33, 40, 48);
@@ -256,6 +270,7 @@ namespace frm_hosts_file_recovery
             this.btnHideToTray.Click += this.tsbHideToTray_Click;
 
             this.pnlSidebarBottom.Controls.Add(this.lblStatus);
+            this.pnlSidebarBottom.Controls.Add(this.btnCheckUpdates);
             this.pnlSidebarBottom.Controls.Add(this.btnToggleTheme);
             this.pnlSidebarBottom.Controls.Add(this.btnHideToTray);
 
@@ -954,6 +969,9 @@ namespace frm_hosts_file_recovery
             this.mnuTrayOpen.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             this.mnuTrayOpen.Click += this.mnuTrayOpen_Click;
 
+            this.mnuTrayCheckUpdates.Text = "Check for Updates...";
+            this.mnuTrayCheckUpdates.Click += this.btnCheckUpdates_Click;
+
             this.mnuTrayFlushDns.Text = "Flush DNS Cache";
             this.mnuTrayFlushDns.Click += this.btnFlushDns_Click;
 
@@ -966,6 +984,7 @@ namespace frm_hosts_file_recovery
             this.trayMenu.Items.AddRange(new ToolStripItem[]
             {
                 this.mnuTrayOpen,
+                this.mnuTrayCheckUpdates,
                 new ToolStripSeparator(),
                 this.mnuTrayFlushDns,
                 this.mnuTrayRestoreDefault,
@@ -985,6 +1004,7 @@ namespace frm_hosts_file_recovery
             this.toolTip.SetToolTip(this.btnNavBlocker, "Block/unblock domains, import/export .txt lists, and manage browser DoH");
             this.toolTip.SetToolTip(this.btnNavApps, "Block offline games and .exe apps via IFEO or folder watcher");
             this.toolTip.SetToolTip(this.btnNavBackups, "Manage saved .bak snapshots in %ProgramData%");
+            this.toolTip.SetToolTip(this.btnCheckUpdates, "Check GitHub Releases for a newer version of Hosts Guard");
             this.toolTip.SetToolTip(this.btnToggleTheme, "Switch between Light and Dark mode");
             this.toolTip.SetToolTip(this.btnHideToTray, "Minimize Hosts Guard to the system tray (Global Hotkey: Ctrl+Alt+Shift+H)");
 
@@ -1165,6 +1185,7 @@ namespace frm_hosts_file_recovery
         private Panel pnlNavIndicator;
         private Panel pnlSidebarBottom;
         private Label lblStatus;
+        private Button btnCheckUpdates;
         private Button btnToggleTheme;
         private Button btnHideToTray;
 
@@ -1267,6 +1288,7 @@ namespace frm_hosts_file_recovery
         private NotifyIcon trayIcon;
         private ContextMenuStrip trayMenu;
         private ToolStripMenuItem mnuTrayOpen;
+        private ToolStripMenuItem mnuTrayCheckUpdates;
         private ToolStripMenuItem mnuTrayFlushDns;
         private ToolStripMenuItem mnuTrayRestoreDefault;
         private ToolStripMenuItem mnuTrayExit;

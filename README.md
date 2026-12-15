@@ -28,6 +28,7 @@ A lightweight Windows utility to **inspect, back up, atomically restore, and har
 ### Backup Manager & UX
 - **Backup Manager** — `ListView` with file size, timestamp, content preview, **Compare with Current** diff, restore, and delete
 - **Dark / Light Mode** — instant theme switch from the sidebar
+- **Auto-Update** — click **Check for Updates** (sidebar or System Tray) to download, verify SHA-256 checksum, and self-update from GitHub Releases
 - **System Tray & Global Hotkey** — minimize to tray or press `Ctrl+Alt+Shift+H` to toggle visibility; single-instance `Mutex` and `dpiAware` manifest
 
 ---
