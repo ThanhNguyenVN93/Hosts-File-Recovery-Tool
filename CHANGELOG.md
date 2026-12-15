@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.2.0]
+
+### Added
+- **Modern Tabbed UI**: Redesigned resizable window with Header banner, StatusStrip, and 3 dedicated tabs (*Hosts & Recovery*, *Domain Blocker & DoH*, *Backup Manager*).
+- **Edit Mode & Lock Toggle**: Toggle manual editing of `hosts` with atomic save, plus one-click Read-Only lock/unlock and Open Folder actions.
+- **Domain Blocker & `.txt` Import/Export**: Block single/multiple domains (with optional auto `www.` expansion), import `.txt` lists (supporting `#` comments, UTF-8/ANSI, and deduplication), export blocked lists, and unblock selected/all entries.
+- **Browser DoH & `URLBlocklist` Policy Control**: Inspect and toggle/reset DNS-over-HTTPS (`DnsOverHttpsMode`, `BuiltInDnsClientEnabled`) and `URLBlocklist` policies across Chrome, Edge, Cốc Cốc, Brave, and Firefox.
+- **Backup Manager**: Detailed `ListView` with file size, timestamp, live content preview, restore, and delete actions.
+- **System Tray (`NotifyIcon`)**: Minimize to tray with quick context menu (*Open Window*, *Flush DNS Cache*, *Restore Default Hosts*, *Exit*).
+- **Single-Instance Mutex**: Prevents multiple elevated instances from running simultaneously.
+- **DPI Awareness & Common Controls v6**: Enabled `dpiAware` and `longPathAware` in `app.manifest` for sharp rendering on high-DPI displays.
+
+### Changed
+- **Direct DNS Cache Flush**: Replaced `ipconfig /flushdns` process spawning with native `DnsFlushResolverCache` P/Invoke (`dnsapi.dll`), keeping `ipconfig` as fallback.
+
+---
+
 ## [1.1.1]
 
 ### Security

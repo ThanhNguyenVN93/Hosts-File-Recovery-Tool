@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
@@ -15,11 +18,7 @@ namespace frm_hosts_file_recovery
                          @"drivers\etc\hosts");
 
         // Backups chứa nội dung sẽ được ghi thẳng vào hosts file hệ thống (với quyền admin).
-        // Nếu đặt cạnh file .exe (vốn hay nằm ở Desktop/Downloads — nơi mọi tiến trình không cần
-        // elevate của chính user đó vẫn ghi được), 1 tiến trình không-elevate (vd: malware chạy nền)
-        // có thể cấy sẵn 1 file .bak độc hại vào đó; sau đó chỉ cần user bấm "Restore from Backup"
-        // là nội dung độc hại được ghi vào hosts file với quyền Administrator.
-        // → Dùng %ProgramData% + ACL chỉ cho phép Administrators/SYSTEM ghi, chặn tiến trình
+        // Dùng %ProgramData% + ACL chỉ cho phép Administrators/SYSTEM ghi, chặn tiến trình
         // không-elevate (kể cả chạy bởi cùng tài khoản admin) cấy file vào đây.
         private static readonly string BackupsDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
@@ -39,8 +38,8 @@ namespace frm_hosts_file_recovery
                 security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
 
                 var inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
-                var admins  = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
-                var system  = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+                var admins = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+                var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
 
                 security.AddAccessRule(new FileSystemAccessRule(
                     admins, FileSystemRights.FullControl, inherit, PropagationFlags.None, AccessControlType.Allow));
@@ -64,12 +63,11 @@ namespace frm_hosts_file_recovery
 
         /// <summary>
         /// Ghi file theo kiểu atomic (ghi ra file tạm cùng thư mục rồi swap vào đích) để tránh
-        /// hosts file bị cắt cụt/hỏng nếu tiến trình bị kill hoặc máy mất điện giữa chừng khi ghi —
-        /// đặc biệt quan trọng với HostsPath vì đây chính là file mà tool này có nhiệm vụ "cứu".
+        /// hosts file bị cắt cụt/hỏng nếu tiến trình bị kill hoặc máy mất điện giữa chừng khi ghi.
         /// </summary>
         private static void AtomicWriteAllText(string path, string content, Encoding encoding)
         {
-            string dir      = Path.GetDirectoryName(path);
+            string dir = Path.GetDirectoryName(path);
             string tempPath = Path.Combine(dir, Path.GetFileName(path) + ".tmp_" + Guid.NewGuid().ToString("N").Substring(0, 8));
 
             File.WriteAllText(tempPath, content, encoding);
@@ -88,44 +86,84 @@ namespace frm_hosts_file_recovery
         }
 
         // ─────────────────────────────────────────────
-        // PHASE 1 – App Startup
+        // PHASE 1 – App Startup & Reloading
         // ─────────────────────────────────────────────
 
         public Form1()
         {
             InitializeComponent();
+            trayIcon.Icon = this.Icon ?? SystemIcons.Shield;
+            this.FormClosed += (s, e) => { trayIcon.Visible = false; };
             ReloadBackupList();
             LoadHostsFile();
+            RefreshDohStatus();
         }
 
         private void LoadHostsFile()
         {
+            chkEditMode.Checked = false;
+
             if (!File.Exists(HostsPath))
             {
-                txtHostsContent.Text       = string.Empty;
-                SetStatus("🔴 Hosts file missing – Click \"Restore Default\" to recreate it.", false);
-                btnBackup.Enabled          = false;
+                txtHostsContent.Text = string.Empty;
+                SetStatus("Hosts Missing — Click \"Restore Default\"", false);
+                SetFooter("Hosts file not found at " + HostsPath);
+                btnBackup.Enabled = false;
+                btnToggleReadOnly.Enabled = false;
+                btnRestoreDefault.Enabled = true;
                 btnRestoreSelected.Enabled = cboBackups.Items.Count > 0;
-                btnRestoreDefault.Enabled  = true;
+                RefreshBlockedDomainsList(string.Empty);
                 return;
             }
 
             try
             {
-                txtHostsContent.Text       = File.ReadAllText(HostsPath, Utf8NoBom);
-                SetStatus("🟢 Hosts file found and loaded successfully.", true);
-                btnBackup.Enabled          = true;
-                btnRestoreDefault.Enabled  = true;
+                string content = File.ReadAllText(HostsPath, Utf8NoBom);
+                txtHostsContent.Text = content;
+
+                bool isReadOnly = (File.GetAttributes(HostsPath) & FileAttributes.ReadOnly) != 0;
+                btnToggleReadOnly.Text = isReadOnly ? "Unlock File" : "Lock Read-Only";
+
+                var blocked = HostsSystemHelper.ExtractBlockedDomains(content);
+                RefreshBlockedDomainsList(content);
+
+                string lockLabel = isReadOnly ? "Locked (Read-Only)" : "Writable";
+                SetStatus($"Hosts OK  |  {lockLabel}  |  {blocked.Count} Blocked", true);
+                SetFooter($"Loaded {HostsPath} ({new FileInfo(HostsPath).Length:N0} bytes)");
+
+                btnBackup.Enabled = true;
+                btnToggleReadOnly.Enabled = true;
+                btnRestoreDefault.Enabled = true;
                 btnRestoreSelected.Enabled = cboBackups.Items.Count > 0;
             }
             catch (UnauthorizedAccessException) { HandleUnauthorized(); }
-            catch (IOException ex)              { HandleIOError(ex);    }
-            catch (Exception ex)                { HandleGeneral(ex);    }
+            catch (IOException ex) { HandleIOError(ex); }
+            catch (Exception ex) { HandleGeneral(ex); }
+        }
+
+        private void RefreshBlockedDomainsList(string hostsContent)
+        {
+            var blocked = HostsSystemHelper.ExtractBlockedDomains(hostsContent);
+            lstBlockedDomains.BeginUpdate();
+            lstBlockedDomains.Items.Clear();
+            foreach (string domain in blocked)
+                lstBlockedDomains.Items.Add(domain);
+            lstBlockedDomains.EndUpdate();
+
+            lblBlockedHeader.Text = $"Currently blocked domains in hosts ({blocked.Count}):";
+            btnUnblockSelected.Enabled = blocked.Count > 0;
+            btnUnblockAll.Enabled = blocked.Count > 0;
+            btnSelectAllBlocked.Enabled = blocked.Count > 0;
+            btnExportTxt.Enabled = blocked.Count > 0;
         }
 
         private void ReloadBackupList()
         {
             cboBackups.Items.Clear();
+            lvBackups.Items.Clear();
+            txtBackupPreview.Text = string.Empty;
+            btnMgrRestore.Enabled = false;
+            btnMgrDelete.Enabled = false;
 
             if (!Directory.Exists(BackupsDir))
             {
@@ -137,7 +175,15 @@ namespace frm_hosts_file_recovery
             Array.Sort(files, (a, b) => b.LastWriteTime.CompareTo(a.LastWriteTime));
 
             foreach (var f in files)
+            {
                 cboBackups.Items.Add(f.Name);
+
+                var item = new ListViewItem(f.Name);
+                item.SubItems.Add(f.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss"));
+                item.SubItems.Add($"{f.Length:N0} B");
+                item.Tag = f.FullName;
+                lvBackups.Items.Add(item);
+            }
 
             if (cboBackups.Items.Count > 0)
                 cboBackups.SelectedIndex = 0;
@@ -145,23 +191,63 @@ namespace frm_hosts_file_recovery
             btnRestoreSelected.Enabled = cboBackups.Items.Count > 0;
         }
 
+        private void RefreshDohStatus()
+        {
+            int dohCount = HostsSystemHelper.GetDisabledDohPolicyCount();
+            int urlBlockCount = HostsSystemHelper.GetUrlBlocklistPolicyCount();
+            string urlNote = urlBlockCount > 0 ? $" | URLBlocklist: {urlBlockCount} browser(s)" : string.Empty;
+
+            if (dohCount > 0)
+            {
+                lblDohStatus.Text = $"Browser DoH: Disabled on {dohCount}/5 families (Hosts enforced){urlNote}";
+                lblDohStatus.ForeColor = Color.FromArgb(22, 130, 76);
+            }
+            else
+            {
+                lblDohStatus.Text = $"Browser DoH: Default (may bypass hosts){urlNote}";
+                lblDohStatus.ForeColor = Color.FromArgb(166, 94, 0);
+            }
+        }
+
         // ─────────────────────────────────────────────
-        // PHASE 2 – Safe Backup Workflow
+        // PHASE 2 – Hosts & Recovery Tab Actions
         // ─────────────────────────────────────────────
+
+        private void chkEditMode_CheckedChanged(object sender, EventArgs e)
+        {
+            bool editing = chkEditMode.Checked;
+            txtHostsContent.ReadOnly = !editing;
+            txtHostsContent.BackColor = editing ? Color.White : Color.FromArgb(245, 246, 248);
+            chkEditMode.BackColor = editing ? Color.FromArgb(255, 243, 205) : Color.White;
+            btnSaveHosts.Enabled = editing;
+            SetFooter(editing ? "Edit Mode enabled — click Save Changes when done." : "Read-only preview mode.");
+        }
+
+        private void btnSaveHosts_Click(object sender, EventArgs e)
+        {
+            string newContent = txtHostsContent.Text;
+            if (string.IsNullOrWhiteSpace(newContent))
+            {
+                var res = MessageBox.Show(
+                    "The editor is empty. Are you sure you want to write an empty hosts file?",
+                    "Confirm Empty Save", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                if (res != DialogResult.Yes) return;
+            }
+
+            WriteHostsWithPipeline(newContent, "manual edits", confirmAction: false, showPopup: true);
+        }
 
         private void btnBackup_Click(object sender, EventArgs e)
         {
             if (!File.Exists(HostsPath))
             {
-                MessageBox.Show("No data to back up.",
-                                "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("No hosts file to back up.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             try
             {
                 string content = File.ReadAllText(HostsPath, Utf8NoBom);
-
                 EnsureBackupsDirSecured();
 
                 string fileName = "hosts_" + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".bak";
@@ -169,37 +255,36 @@ namespace frm_hosts_file_recovery
                 File.WriteAllText(destPath, content, Utf8NoBom);
 
                 ReloadBackupList();
-                MessageBox.Show("Backup saved to:\n" + destPath,
-                                "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                SetFooter("Backup saved: " + fileName);
+                MessageBox.Show("Backup saved to:\n" + destPath, "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (UnauthorizedAccessException) { HandleUnauthorized(); }
-            catch (IOException ex)              { HandleIOError(ex);    }
-            catch (Exception ex)                { HandleGeneral(ex);    }
+            catch (IOException ex) { HandleIOError(ex); }
+            catch (Exception ex) { HandleGeneral(ex); }
         }
-
-        // ─────────────────────────────────────────────
-        // PHASE 3 – Restore Workflow
-        // ─────────────────────────────────────────────
 
         private void btnRestoreDefault_Click(object sender, EventArgs e)
         {
-            PerformRestore(DefaultHostsContent(), "Windows default content");
+            WriteHostsWithPipeline(DefaultHostsContent(), "Windows default content", confirmAction: true, showPopup: true);
         }
 
         private void btnRestoreSelected_Click(object sender, EventArgs e)
         {
             if (cboBackups.SelectedItem == null)
             {
-                MessageBox.Show("No backup file selected.",
-                                "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("No backup file selected.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            string bakPath = Path.Combine(BackupsDir, cboBackups.SelectedItem.ToString());
+            RestoreFromBackupFileName(cboBackups.SelectedItem.ToString());
+        }
+
+        private void RestoreFromBackupFileName(string fileName)
+        {
+            string bakPath = Path.Combine(BackupsDir, fileName);
             if (!File.Exists(bakPath))
             {
-                MessageBox.Show("Backup file no longer exists:\n" + bakPath,
-                                "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Backup file no longer exists:\n" + bakPath, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 ReloadBackupList();
                 return;
             }
@@ -207,7 +292,6 @@ namespace frm_hosts_file_recovery
             try
             {
                 string content = File.ReadAllText(bakPath, Utf8NoBom);
-
                 if (string.IsNullOrWhiteSpace(content))
                 {
                     MessageBox.Show(
@@ -217,14 +301,290 @@ namespace frm_hosts_file_recovery
                     return;
                 }
 
-                PerformRestore(content, "backup: " + cboBackups.SelectedItem);
+                WriteHostsWithPipeline(content, "backup: " + fileName, confirmAction: true, showPopup: true);
             }
             catch (UnauthorizedAccessException) { HandleUnauthorized(); }
-            catch (IOException ex)              { HandleIOError(ex);    }
-            catch (Exception ex)                { HandleGeneral(ex);    }
+            catch (IOException ex) { HandleIOError(ex); }
+            catch (Exception ex) { HandleGeneral(ex); }
         }
 
-        /// <summary>Tự động lưu snapshot nội dung hosts hiện tại trước khi 1 thao tác restore ghi đè nó.</summary>
+        private void btnFlushDns_Click(object sender, EventArgs e)
+        {
+            bool ok = HostsSystemHelper.FlushDnsCache();
+            SetFooter(ok ? "DNS resolver cache flushed successfully." : "Failed to flush DNS resolver cache.");
+            if (!ok)
+                MessageBox.Show("Could not flush DNS resolver cache.", "DNS Flush", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        private void btnToggleReadOnly_Click(object sender, EventArgs e)
+        {
+            if (!File.Exists(HostsPath)) return;
+
+            try
+            {
+                var attrs = File.GetAttributes(HostsPath);
+                bool isReadOnly = (attrs & FileAttributes.ReadOnly) != 0;
+                File.SetAttributes(HostsPath, isReadOnly ? (attrs & ~FileAttributes.ReadOnly) : (attrs | FileAttributes.ReadOnly));
+                LoadHostsFile();
+                SetFooter(isReadOnly ? "Read-Only attribute removed from hosts." : "Read-Only protection enabled on hosts.");
+            }
+            catch (UnauthorizedAccessException) { HandleUnauthorized(); }
+            catch (IOException ex) { HandleIOError(ex); }
+            catch (Exception ex) { HandleGeneral(ex); }
+        }
+
+        private void btnOpenHostsFolder_Click(object sender, EventArgs e)
+        {
+            string dir = Path.GetDirectoryName(HostsPath);
+            if (Directory.Exists(dir))
+                Process.Start("explorer.exe", dir);
+        }
+
+        private void btnRefresh_Click(object sender, EventArgs e)
+        {
+            ReloadBackupList();
+            LoadHostsFile();
+            RefreshDohStatus();
+        }
+
+        private void cboBackups_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            btnRestoreSelected.Enabled = cboBackups.SelectedItem != null;
+        }
+
+        // ─────────────────────────────────────────────
+        // PHASE 3 – Domain Blocker & DoH Tab Actions
+        // ─────────────────────────────────────────────
+
+        private void txtDomainInput_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                btnBlockDomain.PerformClick();
+            }
+        }
+
+        private void btnBlockDomain_Click(object sender, EventArgs e)
+        {
+            string raw = txtDomainInput.Text;
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                MessageBox.Show("Enter at least one domain (e.g. facebook.com).", "Input Required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                txtDomainInput.Focus();
+                return;
+            }
+
+            var tokens = raw.Split(new[] { ',', ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            var domains = HostsSystemHelper.ParseDomainsFromLines(tokens, chkAutoWww.Checked);
+            if (domains.Count == 0)
+            {
+                MessageBox.Show("No valid domain names found.", "Invalid Input", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            ApplyDomainAdditions(domains);
+            txtDomainInput.Clear();
+        }
+
+        private void btnImportTxt_Click(object sender, EventArgs e)
+        {
+            using (var dlg = new OpenFileDialog())
+            {
+                dlg.Title = "Import Domain List (.txt)";
+                dlg.Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*";
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+                try
+                {
+                    string text = HostsSystemHelper.ReadTextSmart(dlg.FileName);
+                    string[] lines = text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
+                    var domains = HostsSystemHelper.ParseDomainsFromLines(lines, chkAutoWww.Checked);
+
+                    if (domains.Count == 0)
+                    {
+                        MessageBox.Show("No valid domains found in the selected file.", "Import .txt", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+
+                    ApplyDomainAdditions(domains);
+                }
+                catch (Exception ex) { HandleGeneral(ex); }
+            }
+        }
+
+        private void btnExportTxt_Click(object sender, EventArgs e)
+        {
+            if (lstBlockedDomains.Items.Count == 0) return;
+
+            using (var dlg = new SaveFileDialog())
+            {
+                dlg.Title = "Export Blocked Domains";
+                dlg.Filter = "Text files (*.txt)|*.txt";
+                dlg.FileName = "blocked_domains.txt";
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+                try
+                {
+                    var lines = new List<string>
+                    {
+                        "# Exported by Hosts File Recovery & Policy Manager on " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                    };
+                    foreach (var item in lstBlockedDomains.Items)
+                        lines.Add(item.ToString());
+
+                    File.WriteAllLines(dlg.FileName, lines, Utf8NoBom);
+                    SetFooter($"Exported {lstBlockedDomains.Items.Count} domains to {Path.GetFileName(dlg.FileName)}");
+                }
+                catch (Exception ex) { HandleGeneral(ex); }
+            }
+        }
+
+        private void btnSelectAllBlocked_Click(object sender, EventArgs e)
+        {
+            for (int i = 0; i < lstBlockedDomains.Items.Count; i++)
+                lstBlockedDomains.SetSelected(i, true);
+        }
+
+        private void btnUnblockSelected_Click(object sender, EventArgs e)
+        {
+            if (lstBlockedDomains.SelectedItems.Count == 0)
+            {
+                MessageBox.Show("Select one or more domains to unblock.", "No Selection", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var toRemove = lstBlockedDomains.SelectedItems.Cast<object>().Select(x => x.ToString()).ToList();
+            ApplyDomainRemovals(toRemove);
+        }
+
+        private void btnUnblockAll_Click(object sender, EventArgs e)
+        {
+            if (lstBlockedDomains.Items.Count == 0) return;
+
+            var confirm = MessageBox.Show(
+                $"Remove all {lstBlockedDomains.Items.Count} blocked domain entries from hosts?",
+                "Confirm Unblock All", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (confirm != DialogResult.Yes) return;
+
+            var toRemove = lstBlockedDomains.Items.Cast<object>().Select(x => x.ToString()).ToList();
+            ApplyDomainRemovals(toRemove);
+        }
+
+        private void btnEnforceDohOff_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                HostsSystemHelper.SetBrowserDohDisabled(true);
+                RefreshDohStatus();
+                SetFooter("Disabled DNS-over-HTTPS policies for Chrome, Edge, CocCoc, Brave, and Firefox.");
+            }
+            catch (Exception ex) { HandleGeneral(ex); }
+        }
+
+        private void btnResetDoh_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                HostsSystemHelper.ResetAllBrowserPolicies();
+                RefreshDohStatus();
+                SetFooter("Cleared browser DoH and URLBlocklist policy overrides.");
+            }
+            catch (Exception ex) { HandleGeneral(ex); }
+        }
+
+        private void ApplyDomainAdditions(List<string> domains)
+        {
+            string current = File.Exists(HostsPath) ? File.ReadAllText(HostsPath, Utf8NoBom) : DefaultHostsContent();
+            string updated = HostsSystemHelper.AddBlockedDomains(current, domains, out int addedCount);
+
+            if (addedCount == 0)
+            {
+                SetFooter("All specified domains are already blocked.");
+                MessageBox.Show("All specified domains are already present in the hosts file.", "No Changes", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (WriteHostsWithPipeline(updated, $"blocking {addedCount} domain(s)", confirmAction: false, showPopup: false))
+                SetFooter($"Blocked {addedCount} new domain(s) and flushed DNS cache.");
+        }
+
+        private void ApplyDomainRemovals(List<string> domainsToRemove)
+        {
+            if (!File.Exists(HostsPath)) return;
+
+            string current = File.ReadAllText(HostsPath, Utf8NoBom);
+            string updated = HostsSystemHelper.RemoveBlockedDomains(current, domainsToRemove, out int removedCount);
+
+            if (removedCount == 0) return;
+
+            if (WriteHostsWithPipeline(updated, $"unblocking {removedCount} entry(s)", confirmAction: false, showPopup: false))
+                SetFooter($"Unblocked {removedCount} entry(s) and flushed DNS cache.");
+        }
+
+        // ─────────────────────────────────────────────
+        // PHASE 4 – Backup Manager Tab Actions
+        // ─────────────────────────────────────────────
+
+        private void lvBackups_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            bool hasSelection = lvBackups.SelectedItems.Count > 0;
+            btnMgrRestore.Enabled = hasSelection;
+            btnMgrDelete.Enabled = hasSelection;
+
+            if (!hasSelection)
+            {
+                txtBackupPreview.Text = string.Empty;
+                return;
+            }
+
+            string path = lvBackups.SelectedItems[0].Tag as string;
+            if (!string.IsNullOrEmpty(path) && File.Exists(path))
+            {
+                try { txtBackupPreview.Text = File.ReadAllText(path, Utf8NoBom); }
+                catch (Exception ex) { txtBackupPreview.Text = "Unable to read backup: " + ex.Message; }
+            }
+        }
+
+        private void btnMgrRestore_Click(object sender, EventArgs e)
+        {
+            if (lvBackups.SelectedItems.Count == 0) return;
+            RestoreFromBackupFileName(lvBackups.SelectedItems[0].Text);
+        }
+
+        private void btnMgrDelete_Click(object sender, EventArgs e)
+        {
+            if (lvBackups.SelectedItems.Count == 0) return;
+
+            string name = lvBackups.SelectedItems[0].Text;
+            string path = lvBackups.SelectedItems[0].Tag as string;
+
+            var confirm = MessageBox.Show(
+                $"Delete backup file \"{name}\" permanently?",
+                "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (confirm != DialogResult.Yes) return;
+
+            try
+            {
+                if (!string.IsNullOrEmpty(path) && File.Exists(path))
+                    File.Delete(path);
+                ReloadBackupList();
+                SetFooter("Deleted backup: " + name);
+            }
+            catch (Exception ex) { HandleGeneral(ex); }
+        }
+
+        private void btnMgrOpenFolder_Click(object sender, EventArgs e)
+        {
+            EnsureBackupsDirSecured();
+            Process.Start("explorer.exe", BackupsDir);
+        }
+
+        // ─────────────────────────────────────────────
+        // PHASE 5 – Safe Write Pipeline & Error Handling
+        // ─────────────────────────────────────────────
+
+        /// <summary>Tự động lưu snapshot nội dung hosts hiện tại trước khi ghi đè.</summary>
         private static void AutoSnapshotCurrentHostsFile()
         {
             try
@@ -238,17 +598,20 @@ namespace frm_hosts_file_recovery
             }
             catch
             {
-                // Backup tự động là tính năng phụ trợ — không chặn luồng restore chính nếu nó lỗi.
+                // Backup tự động là tính năng phụ trợ — không chặn luồng chính nếu lỗi.
             }
         }
 
-        /// <summary>Safe write pipeline: strip Read-Only → write → re-lock → flush DNS.</summary>
-        private void PerformRestore(string newContent, string sourceLabel)
+        /// <summary>Safe write pipeline: auto-snapshot → strip Read-Only → atomic write → re-lock → flush DNS.</summary>
+        private bool WriteHostsWithPipeline(string newContent, string sourceLabel, bool confirmAction, bool showPopup)
         {
-            var confirm = MessageBox.Show(
-                $"Are you sure you want to restore the hosts file from {sourceLabel}?",
-                "Confirm Restore", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (confirm != DialogResult.Yes) return;
+            if (confirmAction)
+            {
+                var confirm = MessageBox.Show(
+                    $"Are you sure you want to restore the hosts file from {sourceLabel}?",
+                    "Confirm Restore", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (confirm != DialogResult.Yes) return false;
+            }
 
             bool wasReadOnly = false;
             try
@@ -264,9 +627,6 @@ namespace frm_hosts_file_recovery
                     if (wasReadOnly)
                         File.SetAttributes(HostsPath, attrs & ~FileAttributes.ReadOnly);
 
-                    // Tự động lưu snapshot nội dung hiện tại trước khi ghi đè — nếu không,
-                    // bấm nhầm "Restore Default" sẽ xoá vĩnh viễn các entry người dùng tự thêm
-                    // mà không có cách nào lấy lại.
                     AutoSnapshotCurrentHostsFile();
                 }
 
@@ -275,12 +635,17 @@ namespace frm_hosts_file_recovery
                 File.SetAttributes(HostsPath,
                     File.GetAttributes(HostsPath) | FileAttributes.ReadOnly);
 
-                FlushDns();
+                HostsSystemHelper.FlushDnsCache();
 
                 ReloadBackupList();
                 LoadHostsFile();
-                MessageBox.Show("Restore successful! DNS cache has been flushed.",
-                                "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                if (showPopup)
+                {
+                    MessageBox.Show("Hosts file updated successfully! DNS cache has been flushed.",
+                                    "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                return true;
             }
             catch (UnauthorizedAccessException)
             {
@@ -297,6 +662,7 @@ namespace frm_hosts_file_recovery
                 TryRestoreReadOnly(wasReadOnly);
                 HandleGeneral(ex);
             }
+            return false;
         }
 
         private static void TryRestoreReadOnly(bool shouldRestore)
@@ -309,28 +675,6 @@ namespace frm_hosts_file_recovery
             }
             catch { }
         }
-
-        private static void FlushDns()
-        {
-            try
-            {
-                using (var p = new Process())
-                {
-                    p.StartInfo = new ProcessStartInfo("ipconfig", "/flushdns")
-                    {
-                        CreateNoWindow  = true,
-                        UseShellExecute = false
-                    };
-                    p.Start();
-                    p.WaitForExit();
-                }
-            }
-            catch { }
-        }
-
-        // ─────────────────────────────────────────────
-        // PHASE 4 – Exception Handling
-        // ─────────────────────────────────────────────
 
         private static void HandleUnauthorized()
         {
@@ -354,53 +698,61 @@ namespace frm_hosts_file_recovery
                 "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
-        // ─────────────────────────────────────────────
-        // Helpers
-        // ─────────────────────────────────────────────
-
-        private void cboBackups_SelectedIndexChanged(object sender, EventArgs e)
+        private void tsbHideToTray_Click(object sender, EventArgs e)
         {
-            btnRestoreSelected.Enabled = cboBackups.SelectedItem != null;
+            this.Hide();
+            trayIcon.ShowBalloonTip(2000, "Hosts File Recovery", "Running in the system tray. Double-click to reopen.", ToolTipIcon.Info);
         }
 
-        private void btnRefresh_Click(object sender, EventArgs e)
+        private void mnuTrayOpen_Click(object sender, EventArgs e)
         {
-            ReloadBackupList();
-            LoadHostsFile();
+            this.Show();
+            if (this.WindowState == FormWindowState.Minimized)
+                this.WindowState = FormWindowState.Normal;
+            this.Activate();
+        }
+
+        private void mnuTrayExit_Click(object sender, EventArgs e)
+        {
+            trayIcon.Visible = false;
+            Application.Exit();
         }
 
         private void SetStatus(string message, bool ok)
         {
-            lblStatus.Text      = message;
-            lblStatus.ForeColor = ok
-                ? System.Drawing.Color.DarkGreen
-                : System.Drawing.Color.Crimson;
+            lblStatus.Text = message;
+            lblStatus.ForeColor = ok ? Color.LightGreen : Color.FromArgb(255, 130, 130);
+        }
+
+        private void SetFooter(string message)
+        {
+            tslMessage.Text = message;
         }
 
         private static string DefaultHostsContent()
         {
             return
-                "# Copyright (c) 1993-2009 Microsoft Corp."                                         + Environment.NewLine +
-                "#"                                                                                  + Environment.NewLine +
-                "# This is a sample HOSTS file used by Microsoft TCP/IP for Windows."               + Environment.NewLine +
-                "#"                                                                                  + Environment.NewLine +
-                "# This file contains the mappings of IP addresses to host names. Each"             + Environment.NewLine +
-                "# entry should be kept on an individual line. The IP address should"               + Environment.NewLine +
-                "# be placed in the first column followed by the corresponding host name."          + Environment.NewLine +
-                "# The IP address and the host name should be separated by at least one"            + Environment.NewLine +
-                "# space."                                                                           + Environment.NewLine +
-                "#"                                                                                  + Environment.NewLine +
-                "# Additionally, comments (such as these) may be inserted on individual"            + Environment.NewLine +
-                "# lines or following the machine name denoted by a '#' symbol."                   + Environment.NewLine +
-                "#"                                                                                  + Environment.NewLine +
-                "# For example:"                                                                     + Environment.NewLine +
-                "#"                                                                                  + Environment.NewLine +
-                "#      102.54.94.97     rhino.acme.com          # source server"                   + Environment.NewLine +
-                "#       38.25.63.10     x.acme.com              # x client host"                  + Environment.NewLine +
-                                                                                                      Environment.NewLine +
-                "# localhost name resolution is handled within DNS itself."                          + Environment.NewLine +
-                "#\t127.0.0.1       localhost"                                                       + Environment.NewLine +
-                "#\t::1             localhost"                                                        + Environment.NewLine;
+                "# Copyright (c) 1993-2009 Microsoft Corp." + Environment.NewLine +
+                "#" + Environment.NewLine +
+                "# This is a sample HOSTS file used by Microsoft TCP/IP for Windows." + Environment.NewLine +
+                "#" + Environment.NewLine +
+                "# This file contains the mappings of IP addresses to host names. Each" + Environment.NewLine +
+                "# entry should be kept on an individual line. The IP address should" + Environment.NewLine +
+                "# be placed in the first column followed by the corresponding host name." + Environment.NewLine +
+                "# The IP address and the host name should be separated by at least one" + Environment.NewLine +
+                "# space." + Environment.NewLine +
+                "#" + Environment.NewLine +
+                "# Additionally, comments (such as these) may be inserted on individual" + Environment.NewLine +
+                "# lines or following the machine name denoted by a '#' symbol." + Environment.NewLine +
+                "#" + Environment.NewLine +
+                "# For example:" + Environment.NewLine +
+                "#" + Environment.NewLine +
+                "#      102.54.94.97     rhino.acme.com          # source server" + Environment.NewLine +
+                "#       38.25.63.10     x.acme.com              # x client host" + Environment.NewLine +
+                Environment.NewLine +
+                "# localhost name resolution is handled within DNS itself." + Environment.NewLine +
+                "#\t127.0.0.1       localhost" + Environment.NewLine +
+                "#\t::1             localhost" + Environment.NewLine;
         }
     }
 }
