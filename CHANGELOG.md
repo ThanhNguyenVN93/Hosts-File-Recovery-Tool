@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.4.1]
+
+### Fixed
+- **Sidebar Version Sync**: Dynamically read `AssemblyVersion` (`v1.4.1`) instead of hardcoded `v1.2` in the sidebar header.
+
+---
+
 ## [1.4.0]
 
 ### Added

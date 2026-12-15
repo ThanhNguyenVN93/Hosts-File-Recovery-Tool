@@ -101,6 +101,8 @@ namespace frm_hosts_file_recovery
         public Form1()
         {
             InitializeComponent();
+            var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            lblBrandSub.Text = $"v{ver.Major}.{ver.Minor}.{ver.Build}  •  Administrator";
             trayIcon.Icon = this.Icon ?? SystemIcons.Shield;
             this.FormClosed += (s, e) => { trayIcon.Visible = false; };
             SwitchPage(0);
