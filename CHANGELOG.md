@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.4.2]
+
+### Added
+- **Custom App Icon (`app.ico`)**: Designed a modern multi-resolution Windows 11 Fluent shield-and-lock icon (`16px`–`256px`) and wired it to the `.exe`, window titlebar, taskbar, and System Tray.
+
+---
+
 ## [1.4.1]
 
 ### Fixed
