@@ -33,6 +33,8 @@ namespace frm_hosts_file_recovery
         private bool _isDarkMode = false;
         private int _hostsSearchIndex = 0;
         private bool _skipSaveSettingsOnClose = false;
+        private int _currentPageIndex = 0;
+        private string _currentLang = "en";
 
         /// <summary>Tạo BackupsDir (nếu chưa có) với ACL chỉ cho phép Administrators/SYSTEM.</summary>
         private static void EnsureBackupsDirSecured()
@@ -115,6 +117,8 @@ namespace frm_hosts_file_recovery
                 this.ClientSize = new Size(uiSettings.WindowWidth, uiSettings.WindowHeight);
                 _isDarkMode = uiSettings.DarkMode;
                 if (_isDarkMode) ApplyTheme(true);
+                _currentLang = uiSettings.Language ?? "en";
+                if (_currentLang != "en") ApplyLanguage(_currentLang);
             }
 
             this.FormClosing += (s, e) =>
@@ -125,6 +129,7 @@ namespace frm_hosts_file_recovery
                     {
                         RememberUi = chkRememberUi.Checked,
                         DarkMode = _isDarkMode,
+                        Language = _currentLang,
                         WindowWidth = this.WindowState == FormWindowState.Normal ? this.ClientSize.Width : 1080,
                         WindowHeight = this.WindowState == FormWindowState.Normal ? this.ClientSize.Height : 650
                     });
@@ -201,6 +206,7 @@ namespace frm_hosts_file_recovery
 
         private void SwitchPage(int index)
         {
+            _currentPageIndex = index;
             pageHosts.Visible = index == 0;
             pageBlocker.Visible = index == 1;
             pageBackups.Visible = index == 2;
@@ -219,27 +225,28 @@ namespace frm_hosts_file_recovery
             pnlNavIndicator.Top = navs[index].Top;
             pnlNavIndicator.BringToFront();
 
+            bool vi = _currentLang == "vi";
             switch (index)
             {
                 case 0:
-                    lblPageTitle.Text = "Hosts & Recovery";
-                    lblPageDesc.Text = "Inspect, edit, back up, and atomically restore your Windows hosts file";
+                    lblPageTitle.Text = vi ? "Hosts & Khôi phục" : "Hosts & Recovery";
+                    lblPageDesc.Text = vi ? "Xem, chỉnh sửa, sao lưu và khôi phục an toàn file hosts Windows" : "Inspect, edit, back up, and atomically restore your Windows hosts file";
                     break;
                 case 1:
-                    lblPageTitle.Text = "Domain Blocker & DoH Policy";
-                    lblPageDesc.Text = "Block domains via hosts, import/export .txt lists, and control browser DoH overrides";
+                    lblPageTitle.Text = vi ? "Chặn Tên Miền & DoH" : "Domain Blocker & DoH Policy";
+                    lblPageDesc.Text = vi ? "Chặn web qua hosts, nhập/xuất file .txt và khóa DoH trình duyệt" : "Block domains via hosts, import/export .txt lists, and control browser DoH overrides";
                     break;
                 case 2:
-                    lblPageTitle.Text = "Backup Manager";
-                    lblPageDesc.Text = "Browse secured %ProgramData% snapshots, preview contents, restore, or delete";
+                    lblPageTitle.Text = vi ? "Quản lý Bản sao lưu" : "Backup Manager";
+                    lblPageDesc.Text = vi ? "Xem các bản sao lưu trong %ProgramData%, so sánh, khôi phục hoặc xóa" : "Browse secured %ProgramData% snapshots, preview contents, restore, or delete";
                     break;
                 case 3:
-                    lblPageTitle.Text = "App / Game Blocker";
-                    lblPageDesc.Text = "Block offline games and executables via Windows IFEO or folder process watcher";
+                    lblPageTitle.Text = vi ? "Chặn Game / Ứng dụng" : "App / Game Blocker";
+                    lblPageDesc.Text = vi ? "Chặn game offline và file .exe qua IFEO hoặc giám sát thư mục" : "Block offline games and executables via Windows IFEO or folder process watcher";
                     break;
                 case 4:
-                    lblPageTitle.Text = "Network Repair & Settings";
-                    lblPageDesc.Text = "Reset Proxy, Winsock, TCP/IP, review activity logs, or clean uninstall Hosts Guard";
+                    lblPageTitle.Text = vi ? "Sửa Mạng & Cài đặt" : "Network Repair & Settings";
+                    lblPageDesc.Text = vi ? "Reset Proxy, Winsock, TCP/IP, xem nhật ký hoặc gỡ sạch Hosts Guard" : "Reset Proxy, Winsock, TCP/IP, review activity logs, or clean uninstall Hosts Guard";
                     RefreshActivityLog();
                     break;
             }
@@ -1273,6 +1280,93 @@ namespace frm_hosts_file_recovery
             MessageBox.Show(
                 "An unexpected error occurred:\n\n" + ex.Message,
                 "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        private void btnLanguage_Click(object sender, EventArgs e)
+        {
+            langMenu.Show(btnLanguage, new Point(0, btnLanguage.Height));
+        }
+
+        private void SetLanguage(string lang)
+        {
+            if (_currentLang == lang) return;
+            _currentLang = lang;
+            ApplyLanguage(lang);
+        }
+
+        private void ApplyLanguage(string lang)
+        {
+            bool vi = lang == "vi";
+            btnNavHosts.Text = vi ? "Hosts & Khôi phục" : "Hosts & Recovery";
+            btnNavBlocker.Text = vi ? "Chặn Tên Miền" : "Domain Blocker";
+            btnNavApps.Text = vi ? "Chặn Game / App" : "App / Game Blocker";
+            btnNavBackups.Text = vi ? "Quản lý Backup" : "Backup Manager";
+            btnNavRepair.Text = vi ? "Sửa Mạng & Cài đặt" : "Network Repair";
+
+            btnLanguage.Text = vi ? "Ngôn ngữ: Tiếng Việt ▼" : "Language: English ▼";
+            btnCheckUpdates.Text = vi ? "Kiểm tra Cập nhật" : "Check for Updates";
+            btnToggleTheme.Text = vi
+                ? (_isDarkMode ? "Chế độ Sáng" : "Chế độ Tối")
+                : (_isDarkMode ? "Light Mode" : "Dark Mode");
+            btnHideToTray.Text = vi ? "Thu gọn xuống Tray" : "Hide to System Tray";
+
+            // Page 1
+            chkEditMode.Text = vi ? "Sửa tay" : "Edit Mode";
+            btnSaveHosts.Text = vi ? "Lưu" : "Save";
+            btnBackup.Text = vi ? "Sao lưu" : "Back Up";
+            btnRestoreDefault.Text = vi ? "Khôi phục gốc" : "Restore Default";
+            btnFlushDns.Text = vi ? "Xóa DNS" : "Flush DNS";
+            btnHealthCheck.Text = vi ? "Kiểm tra" : "Health Check";
+            btnCleanDupes.Text = vi ? "Xóa trùng" : "Clean Dupes";
+            btnOpenHostsFolder.Text = vi ? "Thư mục" : "Folder";
+            btnRefresh.Text = vi ? "Làm mới" : "Refresh";
+            lblBackupList.Text = vi ? "Khôi phục nhanh:" : "Quick Restore:";
+            btnRestoreSelected.Text = vi ? "Khôi phục bản chọn" : "Restore Selected";
+
+            // Page 2
+            lblDomainInput.Text = vi ? "Chặn tên miền (vd: facebook.com, tiktok.com):" : "Block domain(s) (e.g. facebook.com, tiktok.com):";
+            btnBlockDomain.Text = vi ? "Chặn" : "Block";
+            btnTestDns.Text = vi ? "Test DNS" : "Test DNS";
+            btnPresets.Text = vi ? "Gói sẵn ▼" : "Presets ▼";
+            btnImportTxt.Text = vi ? "Nhập .txt" : "Import .txt";
+            btnExportTxt.Text = vi ? "Xuất .txt" : "Export .txt";
+            btnSelectAllBlocked.Text = vi ? "Chọn hết" : "Select All";
+            btnUnblockSelected.Text = vi ? "Bỏ chọn" : "Unblock Selected";
+            btnUnblockAll.Text = vi ? "Bỏ hết" : "Unblock All";
+            btnEnforceDohOff.Text = vi ? "Tắt DoH Trình duyệt" : "Disable Browser DoH";
+            btnResetDoh.Text = vi ? "Gỡ Policy" : "Reset Policies";
+
+            // Page 3
+            btnMgrBackupNow.Text = vi ? "Tạo Backup" : "Create Backup";
+            btnMgrRestore.Text = vi ? "Khôi phục" : "Restore Selected";
+            btnMgrCompare.Text = vi ? "So sánh hiện tại" : "Compare with Current";
+            btnMgrDelete.Text = vi ? "Xóa bản chọn" : "Delete Selected";
+            btnMgrOpenFolder.Text = vi ? "Mở Thư mục" : "Open Folder";
+
+            // Page 4
+            lblExeInput.Text = vi ? "Chặn game offline / file .exe toàn hệ thống (IFEO — chạy cả khi tắt app):" : "Block offline game or app .exe system-wide (IFEO — works even when Hosts Guard is closed):";
+            btnBrowseExe.Text = vi ? "Chọn .exe..." : "Browse .exe...";
+            btnBlockExe.Text = vi ? "Chặn .exe" : "Block .exe";
+            btnUnblockExe.Text = vi ? "Bỏ chọn" : "Unblock Selected";
+            btnUnblockAllExes.Text = vi ? "Bỏ hết" : "Unblock All";
+            lblBlockedFoldersHeader.Text = vi ? "Thư mục game bị chặn (chặn mọi .exe trong thư mục khi bật Tray Watcher):" : "Blocked game folders (blocks renamed .exe inside folder while Tray Watcher is enabled):";
+            btnAddGameFolder.Text = vi ? "Thêm Thư mục..." : "Add Game Folder...";
+            btnRemoveGameFolder.Text = vi ? "Gỡ Thư mục" : "Remove Folder";
+            chkFolderWatcher.Text = vi ? "Bật Giám sát Thư mục (tự đóng game khi chạy)" : "Enable Folder Watcher (auto-close games in Tray)";
+
+            // Page 5
+            lblRepairTitle.Text = vi ? "Sửa chữa Mạng & Hệ thống (chọn mục cần đặt lại):" : "Basic Network & System Repair Actions (select items to reset):";
+            chkRepairProxy.Text = vi ? "Reset Proxy (IE / WinHTTP)" : "Reset Proxy (IE / WinHTTP)";
+            chkRepairWinsock.Text = vi ? "Reset Winsock" : "Reset Winsock";
+            chkRepairTcpIp.Text = vi ? "Reset TCP/IP" : "Reset TCP/IP";
+            btnRunRepairs.Text = vi ? "Chạy Sửa chữa" : "Run Selected Repairs";
+            lblLogHeader.Text = vi ? "Nhật ký Hoạt động (mới nhất lên đầu):" : "Activity Log (newest first):";
+            btnRefreshLog.Text = vi ? "Làm mới Log" : "Refresh Log";
+            chkRememberUi.Text = vi ? "Nhớ kích thước cửa sổ, Dark Mode & Ngôn ngữ" : "Remember window size & Dark Mode on next startup";
+            btnCleanUninstall.Text = vi ? "Gỡ sạch (Reset hết)" : "Clean Uninstall (Reset All)";
+
+            SwitchPage(_currentPageIndex);
+            SetFooter(vi ? "Đã chuyển sang Tiếng Việt." : "Switched language to English.");
         }
 
         private async void btnCheckUpdates_Click(object sender, EventArgs e)

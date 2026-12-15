@@ -38,6 +38,8 @@ namespace frm_hosts_file_recovery
             this.pnlNavIndicator = new Panel();
             this.pnlSidebarBottom = new Panel();
             this.lblStatus = new Label();
+            this.btnLanguage = new Button();
+            this.langMenu = new ContextMenuStrip(this.components);
             this.btnCheckUpdates = new Button();
             this.btnToggleTheme = new Button();
             this.btnHideToTray = new Button();
@@ -247,7 +249,7 @@ namespace frm_hosts_file_recovery
             this.btnNavRepair.Click += (s, e) => SwitchPage(4);
 
             this.pnlSidebarBottom.Dock = DockStyle.Bottom;
-            this.pnlSidebarBottom.Height = 204;
+            this.pnlSidebarBottom.Height = 244;
             this.pnlSidebarBottom.Padding = new Padding(16, 10, 16, 14);
 
             this.lblStatus.Location = new Point(16, 6);
@@ -257,7 +259,25 @@ namespace frm_hosts_file_recovery
             this.lblStatus.UseMnemonic = false;
             this.lblStatus.Text = "Checking hosts...";
 
-            this.btnCheckUpdates.Location = new Point(16, 74);
+            this.btnLanguage.Location = new Point(16, 74);
+            this.btnLanguage.Size = new Size(188, 34);
+            this.btnLanguage.FlatStyle = FlatStyle.Flat;
+            this.btnLanguage.BackColor = Color.FromArgb(33, 40, 48);
+            this.btnLanguage.ForeColor = Color.FromArgb(201, 209, 217);
+            this.btnLanguage.Font = new Font("Segoe UI", 9F);
+            this.btnLanguage.FlatAppearance.BorderSize = 1;
+            this.btnLanguage.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61);
+            this.btnLanguage.Text = "Language: English ▼";
+            this.btnLanguage.Cursor = Cursors.Hand;
+            this.btnLanguage.Click += this.btnLanguage_Click;
+
+            var mnuLangEn = new ToolStripMenuItem("English");
+            mnuLangEn.Click += (s, e) => SetLanguage("en");
+            var mnuLangVi = new ToolStripMenuItem("Tiếng Việt");
+            mnuLangVi.Click += (s, e) => SetLanguage("vi");
+            this.langMenu.Items.AddRange(new ToolStripItem[] { mnuLangEn, mnuLangVi });
+
+            this.btnCheckUpdates.Location = new Point(16, 114);
             this.btnCheckUpdates.Size = new Size(188, 34);
             this.btnCheckUpdates.FlatStyle = FlatStyle.Flat;
             this.btnCheckUpdates.BackColor = Color.FromArgb(33, 40, 48);
@@ -269,7 +289,7 @@ namespace frm_hosts_file_recovery
             this.btnCheckUpdates.Cursor = Cursors.Hand;
             this.btnCheckUpdates.Click += this.btnCheckUpdates_Click;
 
-            this.btnToggleTheme.Location = new Point(16, 114);
+            this.btnToggleTheme.Location = new Point(16, 154);
             this.btnToggleTheme.Size = new Size(188, 34);
             this.btnToggleTheme.FlatStyle = FlatStyle.Flat;
             this.btnToggleTheme.BackColor = Color.FromArgb(33, 40, 48);
@@ -281,7 +301,7 @@ namespace frm_hosts_file_recovery
             this.btnToggleTheme.Cursor = Cursors.Hand;
             this.btnToggleTheme.Click += this.btnToggleTheme_Click;
 
-            this.btnHideToTray.Location = new Point(16, 154);
+            this.btnHideToTray.Location = new Point(16, 194);
             this.btnHideToTray.Size = new Size(188, 34);
             this.btnHideToTray.FlatStyle = FlatStyle.Flat;
             this.btnHideToTray.BackColor = Color.FromArgb(33, 40, 48);
@@ -294,6 +314,7 @@ namespace frm_hosts_file_recovery
             this.btnHideToTray.Click += this.tsbHideToTray_Click;
 
             this.pnlSidebarBottom.Controls.Add(this.lblStatus);
+            this.pnlSidebarBottom.Controls.Add(this.btnLanguage);
             this.pnlSidebarBottom.Controls.Add(this.btnCheckUpdates);
             this.pnlSidebarBottom.Controls.Add(this.btnToggleTheme);
             this.pnlSidebarBottom.Controls.Add(this.btnHideToTray);
@@ -1154,6 +1175,7 @@ namespace frm_hosts_file_recovery
             this.toolTip.SetToolTip(this.btnNavApps, "Block offline games and .exe apps via IFEO or folder watcher");
             this.toolTip.SetToolTip(this.btnNavRepair, "Reset Proxy, Winsock, TCP/IP, view activity log, or clean uninstall");
             this.toolTip.SetToolTip(this.btnNavBackups, "Manage saved .bak snapshots in %ProgramData%");
+            this.toolTip.SetToolTip(this.btnLanguage, "Switch interface language between English and Tiếng Việt");
             this.toolTip.SetToolTip(this.btnCheckUpdates, "Check GitHub Releases for a newer version of Hosts Guard");
             this.toolTip.SetToolTip(this.btnToggleTheme, "Switch between Light and Dark mode");
             this.toolTip.SetToolTip(this.btnHideToTray, "Minimize Hosts Guard to the system tray (Global Hotkey: Ctrl+Alt+Shift+H)");
@@ -1203,7 +1225,13 @@ namespace frm_hosts_file_recovery
             this.toolTip.SetToolTip(this.btnAddGameFolder, "Add a game folder to block all .exe files inside it");
             this.toolTip.SetToolTip(this.btnRemoveGameFolder, "Remove the selected folder from the watcher list");
             this.toolTip.SetToolTip(this.chkFolderWatcher, "Continuously monitor and close games launched from blocked folders while running");
+            this.toolTip.SetToolTip(this.chkRepairProxy, "Disable IE/Windows proxy and reset WinHTTP proxy (fixes adware proxy hijacks)");
+            this.toolTip.SetToolTip(this.chkRepairWinsock, "Reset Windows Winsock catalog (netsh winsock reset)");
+            this.toolTip.SetToolTip(this.chkRepairTcpIp, "Reset Windows TCP/IP stack (netsh int ip reset)");
             this.toolTip.SetToolTip(this.btnRunRepairs, "Execute the selected network and policy repair actions");
+            this.toolTip.SetToolTip(this.btnRefreshLog, "Reload recent Hosts Guard activity entries");
+            this.toolTip.SetToolTip(this.txtActivityLog, "Recent hosts and network repair actions stored in %ProgramData%");
+            this.toolTip.SetToolTip(this.chkRememberUi, "Save window size, Dark Mode, and Language across restarts");
             this.toolTip.SetToolTip(this.btnCleanUninstall, "Restore default hosts, remove all Hosts Guard IFEO/DoH policies, and delete %ProgramData% data");
 
             // ═════════════════════════════════════════════════════════════════
@@ -1343,6 +1371,8 @@ namespace frm_hosts_file_recovery
         private Panel pnlNavIndicator;
         private Panel pnlSidebarBottom;
         private Label lblStatus;
+        private Button btnLanguage;
+        private ContextMenuStrip langMenu;
         private Button btnCheckUpdates;
         private Button btnToggleTheme;
         private Button btnHideToTray;

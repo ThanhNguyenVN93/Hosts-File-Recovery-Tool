@@ -11,6 +11,7 @@ namespace frm_hosts_file_recovery.Services
     {
         public bool RememberUi { get; set; } = true;
         public bool DarkMode { get; set; } = false;
+        public string Language { get; set; } = "en";
         public int WindowWidth { get; set; } = 1080;
         public int WindowHeight { get; set; } = 650;
     }
@@ -115,6 +116,7 @@ namespace frm_hosts_file_recovery.Services
                     string v = raw.Substring(eq + 1).Trim();
                     if (k == "RememberUi" && bool.TryParse(v, out bool r)) data.RememberUi = r;
                     else if (k == "DarkMode" && bool.TryParse(v, out bool d)) data.DarkMode = d;
+                    else if (k == "Language" && (v == "en" || v == "vi")) data.Language = v;
                     else if (k == "WindowWidth" && int.TryParse(v, out int w) && w >= 900 && w <= 3840) data.WindowWidth = w;
                     else if (k == "WindowHeight" && int.TryParse(v, out int h) && h >= 580 && h <= 2160) data.WindowHeight = h;
                 }
@@ -134,6 +136,7 @@ namespace frm_hosts_file_recovery.Services
                 {
                     "RememberUi=" + data.RememberUi,
                     "DarkMode=" + data.DarkMode,
+                    "Language=" + (data.Language ?? "en"),
                     "WindowWidth=" + data.WindowWidth,
                     "WindowHeight=" + data.WindowHeight
                 };

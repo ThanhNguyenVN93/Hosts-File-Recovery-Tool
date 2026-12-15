@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.4.7]
+
+### Added
+- **Bilingual Language Selector (`English` / `Tiếng Việt`)**: Added language switcher menu in the left sidebar, persisted in `settings.ini`.
+- **Network Repair ToolTips**: Added descriptive tooltips to all checkboxes, activity log controls, and settings in *Network Repair & Settings*.
+
+---
+
 ## [1.4.6]
 
 ### Changed
