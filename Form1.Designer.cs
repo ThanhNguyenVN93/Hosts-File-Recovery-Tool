@@ -32,6 +32,7 @@ namespace frm_hosts_file_recovery
             this.lblBrandSub = new Label();
             this.btnNavHosts = new Button();
             this.btnNavBlocker = new Button();
+            this.btnNavApps = new Button();
             this.btnNavBackups = new Button();
             this.pnlNavIndicator = new Panel();
             this.pnlSidebarBottom = new Panel();
@@ -114,6 +115,28 @@ namespace frm_hosts_file_recovery
             this.lblPreviewHeader = new Label();
             this.txtBackupPreview = new TextBox();
 
+            // Page 4: App / Game Blocker
+            this.pageApps = new Panel();
+            this.cardAppInput = new Panel();
+            this.lblExeInput = new Label();
+            this.txtExeName = new TextBox();
+            this.btnBrowseExe = new Button();
+            this.btnBlockExe = new Button();
+            this.cardBlockedExes = new Panel();
+            this.lblBlockedExesHeader = new Label();
+            this.lstBlockedExes = new ListBox();
+            this.pnlBlockedExesFooter = new Panel();
+            this.btnUnblockExe = new Button();
+            this.btnUnblockAllExes = new Button();
+            this.cardFolderWatcher = new Panel();
+            this.lblBlockedFoldersHeader = new Label();
+            this.lstBlockedFolders = new ListBox();
+            this.pnlFolderWatcherFooter = new Panel();
+            this.btnAddGameFolder = new Button();
+            this.btnRemoveGameFolder = new Button();
+            this.chkFolderWatcher = new CheckBox();
+            this.tmrFolderWatcher = new Timer(this.components);
+
             // Status Footer
             this.pnlFooter = new Panel();
             this.lblFooterMsg = new Label();
@@ -146,6 +169,12 @@ namespace frm_hosts_file_recovery
             this.cardBackupToolbar.SuspendLayout();
             this.cardBackupList.SuspendLayout();
             this.cardBackupPreview.SuspendLayout();
+            this.pageApps.SuspendLayout();
+            this.cardAppInput.SuspendLayout();
+            this.cardBlockedExes.SuspendLayout();
+            this.pnlBlockedExesFooter.SuspendLayout();
+            this.cardFolderWatcher.SuspendLayout();
+            this.pnlFolderWatcherFooter.SuspendLayout();
             this.pnlFooter.SuspendLayout();
             this.SuspendLayout();
 
@@ -185,7 +214,10 @@ namespace frm_hosts_file_recovery
             StyleNavButton(this.btnNavBlocker, "Domain Blocker", 130);
             this.btnNavBlocker.Click += (s, e) => SwitchPage(1);
 
-            StyleNavButton(this.btnNavBackups, "Backup Manager", 176);
+            StyleNavButton(this.btnNavApps, "App / Game Blocker", 176);
+            this.btnNavApps.Click += (s, e) => SwitchPage(3);
+
+            StyleNavButton(this.btnNavBackups, "Backup Manager", 222);
             this.btnNavBackups.Click += (s, e) => SwitchPage(2);
 
             this.pnlSidebarBottom.Dock = DockStyle.Bottom;
@@ -230,6 +262,7 @@ namespace frm_hosts_file_recovery
             this.pnlSidebar.Controls.Add(this.pnlNavIndicator);
             this.pnlSidebar.Controls.Add(this.btnNavHosts);
             this.pnlSidebar.Controls.Add(this.btnNavBlocker);
+            this.pnlSidebar.Controls.Add(this.btnNavApps);
             this.pnlSidebar.Controls.Add(this.btnNavBackups);
             this.pnlSidebar.Controls.Add(this.pnlBrand);
             this.pnlSidebar.Controls.Add(this.pnlSidebarBottom);
@@ -763,9 +796,152 @@ namespace frm_hosts_file_recovery
             this.pageBackups.Controls.Add(sp6);
             this.pageBackups.Controls.Add(this.cardBackupPreview);
 
+            // ═════════════════════════════════════════════════════════════════
+            // PAGE 4: App / Game Blocker (Offline .exe + Folder Watcher)
+            // ═════════════════════════════════════════════════════════════════
+            this.pageApps.Dock = DockStyle.Fill;
+            this.pageApps.Visible = false;
+
+            this.cardAppInput.Dock = DockStyle.Top;
+            this.cardAppInput.Height = 80;
+            this.cardAppInput.BackColor = Color.White;
+            this.cardAppInput.Padding = new Padding(14, 10, 14, 10);
+            this.cardAppInput.Paint += DrawCardBorder;
+            this.cardAppInput.Resize += InvalidateOnResize;
+
+            this.lblExeInput.Dock = DockStyle.Top;
+            this.lblExeInput.Height = 22;
+            this.lblExeInput.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblExeInput.ForeColor = Color.FromArgb(51, 65, 85);
+            this.lblExeInput.UseMnemonic = false;
+            this.lblExeInput.Text = "Block offline game or app .exe system-wide (IFEO — works even when Hosts Guard is closed):";
+
+            var pnlExeRow = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 0) };
+            var pnlExeTxtWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 10, 0) };
+            this.txtExeName.Dock = DockStyle.Top;
+            this.txtExeName.Font = new Font("Consolas", 10F);
+            this.txtExeName.BorderStyle = BorderStyle.FixedSingle;
+            this.txtExeName.KeyDown += this.txtExeName_KeyDown;
+            pnlExeTxtWrap.Controls.Add(this.txtExeName);
+
+            var flowExeBtns = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                WrapContents = false,
+                Margin = new Padding(0)
+            };
+
+            StyleActionBtn(this.btnBrowseExe, "Browse .exe...", 0, 0, 106, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnBrowseExe.Margin = new Padding(0, 0, 6, 0);
+            this.btnBrowseExe.Click += this.btnBrowseExe_Click;
+
+            StyleActionBtn(this.btnBlockExe, "Block .exe", 0, 0, 96, Color.FromArgb(220, 38, 38), Color.White);
+            this.btnBlockExe.Margin = new Padding(0);
+            this.btnBlockExe.Click += this.btnBlockExe_Click;
+
+            flowExeBtns.Controls.Add(this.btnBrowseExe);
+            flowExeBtns.Controls.Add(this.btnBlockExe);
+
+            pnlExeRow.Controls.Add(pnlExeTxtWrap);
+            pnlExeRow.Controls.Add(flowExeBtns);
+            this.cardAppInput.Controls.Add(pnlExeRow);
+            this.cardAppInput.Controls.Add(this.lblExeInput);
+
+            this.cardBlockedExes.Dock = DockStyle.Fill;
+            this.cardBlockedExes.BackColor = Color.White;
+            this.cardBlockedExes.Padding = new Padding(14, 12, 14, 12);
+            this.cardBlockedExes.Paint += DrawCardBorder;
+            this.cardBlockedExes.Resize += InvalidateOnResize;
+
+            this.lblBlockedExesHeader.Dock = DockStyle.Top;
+            this.lblBlockedExesHeader.Height = 24;
+            this.lblBlockedExesHeader.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblBlockedExesHeader.ForeColor = Color.FromArgb(51, 65, 85);
+            this.lblBlockedExesHeader.UseMnemonic = false;
+            this.lblBlockedExesHeader.Text = "Blocked executables (IFEO) (0):";
+
+            this.lstBlockedExes.Dock = DockStyle.Fill;
+            this.lstBlockedExes.Font = new Font("Consolas", 9.5F);
+            this.lstBlockedExes.SelectionMode = SelectionMode.MultiExtended;
+            this.lstBlockedExes.BorderStyle = BorderStyle.None;
+
+            this.pnlBlockedExesFooter.Dock = DockStyle.Bottom;
+            this.pnlBlockedExesFooter.Height = 42;
+            this.pnlBlockedExesFooter.Padding = new Padding(0, 8, 0, 0);
+
+            StyleActionBtn(this.btnUnblockExe, "Unblock Selected", 0, 8, 132, Color.FromArgb(22, 163, 74), Color.White);
+            this.btnUnblockExe.Click += this.btnUnblockExe_Click;
+
+            StyleActionBtn(this.btnUnblockAllExes, "Unblock All", 138, 8, 104, Color.FromArgb(234, 88, 12), Color.White);
+            this.btnUnblockAllExes.Click += this.btnUnblockAllExes_Click;
+
+            this.pnlBlockedExesFooter.Controls.Add(this.btnUnblockExe);
+            this.pnlBlockedExesFooter.Controls.Add(this.btnUnblockAllExes);
+
+            this.cardBlockedExes.Controls.Add(this.lstBlockedExes);
+            this.cardBlockedExes.Controls.Add(this.lblBlockedExesHeader);
+            this.cardBlockedExes.Controls.Add(this.pnlBlockedExesFooter);
+
+            this.cardFolderWatcher.Dock = DockStyle.Bottom;
+            this.cardFolderWatcher.Height = 166;
+            this.cardFolderWatcher.BackColor = Color.White;
+            this.cardFolderWatcher.Padding = new Padding(14, 12, 14, 12);
+            this.cardFolderWatcher.Paint += DrawCardBorder;
+            this.cardFolderWatcher.Resize += InvalidateOnResize;
+
+            this.lblBlockedFoldersHeader.Dock = DockStyle.Top;
+            this.lblBlockedFoldersHeader.Height = 24;
+            this.lblBlockedFoldersHeader.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblBlockedFoldersHeader.ForeColor = Color.FromArgb(51, 65, 85);
+            this.lblBlockedFoldersHeader.UseMnemonic = false;
+            this.lblBlockedFoldersHeader.Text = "Blocked game folders (blocks renamed .exe inside folder while Tray Watcher is enabled):";
+
+            this.lstBlockedFolders.Dock = DockStyle.Fill;
+            this.lstBlockedFolders.Font = new Font("Consolas", 9F);
+            this.lstBlockedFolders.BorderStyle = BorderStyle.None;
+
+            this.pnlFolderWatcherFooter.Dock = DockStyle.Bottom;
+            this.pnlFolderWatcherFooter.Height = 42;
+            this.pnlFolderWatcherFooter.Padding = new Padding(0, 8, 0, 0);
+
+            StyleActionBtn(this.btnAddGameFolder, "Add Game Folder...", 0, 8, 138, Color.FromArgb(37, 99, 235), Color.White);
+            this.btnAddGameFolder.Click += this.btnAddGameFolder_Click;
+
+            StyleActionBtn(this.btnRemoveGameFolder, "Remove Folder", 144, 8, 118, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnRemoveGameFolder.Click += this.btnRemoveGameFolder_Click;
+
+            this.chkFolderWatcher.AutoSize = true;
+            this.chkFolderWatcher.Location = new Point(276, 15);
+            this.chkFolderWatcher.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.chkFolderWatcher.Text = "Enable Folder Watcher (auto-close games in Tray)";
+            this.chkFolderWatcher.CheckedChanged += this.chkFolderWatcher_CheckedChanged;
+
+            this.pnlFolderWatcherFooter.Controls.Add(this.btnAddGameFolder);
+            this.pnlFolderWatcherFooter.Controls.Add(this.btnRemoveGameFolder);
+            this.pnlFolderWatcherFooter.Controls.Add(this.chkFolderWatcher);
+
+            this.cardFolderWatcher.Controls.Add(this.lstBlockedFolders);
+            this.cardFolderWatcher.Controls.Add(this.lblBlockedFoldersHeader);
+            this.cardFolderWatcher.Controls.Add(this.pnlFolderWatcherFooter);
+
+            this.tmrFolderWatcher.Interval = 1500;
+            this.tmrFolderWatcher.Tick += this.tmrFolderWatcher_Tick;
+
+            Panel sp7 = Spacer(12);
+            Panel sp8 = Spacer(12);
+            sp8.Dock = DockStyle.Bottom;
+
+            this.pageApps.Controls.Add(this.cardBlockedExes);
+            this.pageApps.Controls.Add(sp7);
+            this.pageApps.Controls.Add(this.cardAppInput);
+            this.pageApps.Controls.Add(sp8);
+            this.pageApps.Controls.Add(this.cardFolderWatcher);
+
             this.pnlPagesHost.Controls.Add(this.pageHosts);
             this.pnlPagesHost.Controls.Add(this.pageBlocker);
             this.pnlPagesHost.Controls.Add(this.pageBackups);
+            this.pnlPagesHost.Controls.Add(this.pageApps);
 
             this.pnlMain.Controls.Add(this.pnlPagesHost);
             this.pnlMain.Controls.Add(this.pnlPageHeader);
@@ -807,6 +983,7 @@ namespace frm_hosts_file_recovery
             // ═════════════════════════════════════════════════════════════════
             this.toolTip.SetToolTip(this.btnNavHosts, "View, edit, back up, and restore the Windows hosts file");
             this.toolTip.SetToolTip(this.btnNavBlocker, "Block/unblock domains, import/export .txt lists, and manage browser DoH");
+            this.toolTip.SetToolTip(this.btnNavApps, "Block offline games and .exe apps via IFEO or folder watcher");
             this.toolTip.SetToolTip(this.btnNavBackups, "Manage saved .bak snapshots in %ProgramData%");
             this.toolTip.SetToolTip(this.btnToggleTheme, "Switch between Light and Dark mode");
             this.toolTip.SetToolTip(this.btnHideToTray, "Minimize Hosts Guard to the system tray (Global Hotkey: Ctrl+Alt+Shift+H)");
@@ -847,6 +1024,15 @@ namespace frm_hosts_file_recovery
             this.toolTip.SetToolTip(this.btnMgrCompare, "Compare the selected backup against the current hosts file");
             this.toolTip.SetToolTip(this.btnMgrDelete, "Permanently delete the selected backup file");
             this.toolTip.SetToolTip(this.btnMgrOpenFolder, "Open %ProgramData%\\HostsFileRecoveryTool\\Backups in Explorer");
+
+            this.toolTip.SetToolTip(this.txtExeName, "Enter an executable name (e.g. gta_sa.exe) or browse for it");
+            this.toolTip.SetToolTip(this.btnBrowseExe, "Pick an .exe game or application to block");
+            this.toolTip.SetToolTip(this.btnBlockExe, "Block the .exe system-wide using Windows IFEO (no background process needed)");
+            this.toolTip.SetToolTip(this.btnUnblockExe, "Remove IFEO block for selected .exe entries");
+            this.toolTip.SetToolTip(this.btnUnblockAllExes, "Remove all Hosts Guard IFEO blocks");
+            this.toolTip.SetToolTip(this.btnAddGameFolder, "Add a game folder to block all .exe files inside it");
+            this.toolTip.SetToolTip(this.btnRemoveGameFolder, "Remove the selected folder from the watcher list");
+            this.toolTip.SetToolTip(this.chkFolderWatcher, "Continuously monitor and close games launched from blocked folders while running");
 
             // ═════════════════════════════════════════════════════════════════
             // FORM
@@ -889,6 +1075,14 @@ namespace frm_hosts_file_recovery
             this.cardBackupList.ResumeLayout(false);
             this.cardBackupPreview.ResumeLayout(false);
             this.cardBackupPreview.PerformLayout();
+            this.pageApps.ResumeLayout(false);
+            this.cardAppInput.ResumeLayout(false);
+            this.cardAppInput.PerformLayout();
+            this.cardBlockedExes.ResumeLayout(false);
+            this.pnlBlockedExesFooter.ResumeLayout(false);
+            this.cardFolderWatcher.ResumeLayout(false);
+            this.pnlFolderWatcherFooter.ResumeLayout(false);
+            this.pnlFolderWatcherFooter.PerformLayout();
             this.pnlFooter.ResumeLayout(false);
             this.ResumeLayout(false);
         }
@@ -966,6 +1160,7 @@ namespace frm_hosts_file_recovery
         private Label lblBrandSub;
         private Button btnNavHosts;
         private Button btnNavBlocker;
+        private Button btnNavApps;
         private Button btnNavBackups;
         private Panel pnlNavIndicator;
         private Panel pnlSidebarBottom;
@@ -1043,6 +1238,27 @@ namespace frm_hosts_file_recovery
         private Panel cardBackupPreview;
         private Label lblPreviewHeader;
         private TextBox txtBackupPreview;
+
+        private Panel pageApps;
+        private Panel cardAppInput;
+        private Label lblExeInput;
+        private TextBox txtExeName;
+        private Button btnBrowseExe;
+        private Button btnBlockExe;
+        private Panel cardBlockedExes;
+        private Label lblBlockedExesHeader;
+        private ListBox lstBlockedExes;
+        private Panel pnlBlockedExesFooter;
+        private Button btnUnblockExe;
+        private Button btnUnblockAllExes;
+        private Panel cardFolderWatcher;
+        private Label lblBlockedFoldersHeader;
+        private ListBox lstBlockedFolders;
+        private Panel pnlFolderWatcherFooter;
+        private Button btnAddGameFolder;
+        private Button btnRemoveGameFolder;
+        private CheckBox chkFolderWatcher;
+        private Timer tmrFolderWatcher;
 
         private Panel pnlFooter;
         private Label lblFooterMsg;

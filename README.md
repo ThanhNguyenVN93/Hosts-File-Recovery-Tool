@@ -20,6 +20,11 @@ A lightweight Windows utility to **inspect, back up, atomically restore, and har
 - **SafeSearch Enforcement** — 1-click **Enable / Disable SafeSearch** for Google and Bing
 - **Browser DoH & `URLBlocklist` Control** — disable or reset DNS-over-HTTPS and `URLBlocklist` policies across Chrome, Edge, Cốc Cốc, Brave, and Firefox
 
+### App / Game Blocker (Offline Games)
+- **System-Wide `.exe` Blocking (IFEO)** — blocks offline games and `.exe` apps instantaneously at launch via Windows Image File Execution Options, even when Hosts Guard is closed
+- **Game Folder Watcher** — blocks any `.exe` launched from selected game folders (even if renamed) while the Tray Watcher is enabled
+- **Protected System Whitelist** — prevents blocking critical Windows processes (`explorer.exe`, `svchost.exe`, `cmd.exe`, etc.)
+
 ### Backup Manager & UX
 - **Backup Manager** — `ListView` with file size, timestamp, content preview, **Compare with Current** diff, restore, and delete
 - **Dark / Light Mode** — instant theme switch from the sidebar

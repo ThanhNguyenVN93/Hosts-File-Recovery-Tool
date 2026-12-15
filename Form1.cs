@@ -107,6 +107,7 @@ namespace frm_hosts_file_recovery
             ReloadBackupList();
             LoadHostsFile();
             RefreshDohStatus();
+            ReloadAppBlockerLists();
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -174,8 +175,9 @@ namespace frm_hosts_file_recovery
             pageHosts.Visible = index == 0;
             pageBlocker.Visible = index == 1;
             pageBackups.Visible = index == 2;
+            pageApps.Visible = index == 3;
 
-            Button[] navs = { btnNavHosts, btnNavBlocker, btnNavBackups };
+            Button[] navs = { btnNavHosts, btnNavBlocker, btnNavBackups, btnNavApps };
             for (int i = 0; i < navs.Length; i++)
             {
                 bool active = i == index;
@@ -200,6 +202,10 @@ namespace frm_hosts_file_recovery
                 case 2:
                     lblPageTitle.Text = "Backup Manager";
                     lblPageDesc.Text = "Browse secured %ProgramData% snapshots, preview contents, restore, or delete";
+                    break;
+                case 3:
+                    lblPageTitle.Text = "App / Game Blocker";
+                    lblPageDesc.Text = "Block offline games and executables via Windows IFEO or folder process watcher";
                     break;
             }
         }
@@ -942,6 +948,162 @@ namespace frm_hosts_file_recovery
         }
 
         // ─────────────────────────────────────────────
+        // PHASE 4B – App / Game Blocker Actions
+        // ─────────────────────────────────────────────
+
+        private void ReloadAppBlockerLists()
+        {
+            var blockedExes = AppBlockerHelper.GetBlockedExesIfeo();
+            lstBlockedExes.BeginUpdate();
+            lstBlockedExes.Items.Clear();
+            foreach (string exe in blockedExes)
+                lstBlockedExes.Items.Add(exe);
+            lstBlockedExes.EndUpdate();
+
+            lblBlockedExesHeader.Text = $"Blocked executables (IFEO) ({blockedExes.Count}):";
+            btnUnblockExe.Enabled = blockedExes.Count > 0;
+            btnUnblockAllExes.Enabled = blockedExes.Count > 0;
+
+            var folders = AppBlockerHelper.LoadBlockedFolders();
+            lstBlockedFolders.BeginUpdate();
+            lstBlockedFolders.Items.Clear();
+            foreach (string folder in folders)
+                lstBlockedFolders.Items.Add(folder);
+            lstBlockedFolders.EndUpdate();
+            btnRemoveGameFolder.Enabled = folders.Count > 0;
+        }
+
+        private void txtExeName_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                btnBlockExe.PerformClick();
+            }
+        }
+
+        private void btnBrowseExe_Click(object sender, EventArgs e)
+        {
+            using (var dlg = new OpenFileDialog())
+            {
+                dlg.Title = "Select Game or Application Executable";
+                dlg.Filter = "Executables (*.exe)|*.exe";
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                txtExeName.Text = Path.GetFileName(dlg.FileName);
+            }
+        }
+
+        private void btnBlockExe_Click(object sender, EventArgs e)
+        {
+            string normalized = AppBlockerHelper.NormalizeExeName(txtExeName.Text);
+            if (normalized == null)
+            {
+                MessageBox.Show("Enter a valid .exe filename (e.g. gta_sa.exe).", "Invalid Input", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            try
+            {
+                AppBlockerHelper.BlockExeIfeo(normalized);
+                txtExeName.Clear();
+                ReloadAppBlockerLists();
+                SetFooter($"Blocked {normalized} system-wide via IFEO.");
+            }
+            catch (Exception ex) { HandleGeneral(ex); }
+        }
+
+        private void btnUnblockExe_Click(object sender, EventArgs e)
+        {
+            if (lstBlockedExes.SelectedItems.Count == 0)
+            {
+                MessageBox.Show("Select one or more executables to unblock.", "No Selection", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var items = lstBlockedExes.SelectedItems.Cast<object>().Select(x => x.ToString()).ToList();
+            foreach (string exe in items)
+                AppBlockerHelper.UnblockExeIfeo(exe);
+
+            ReloadAppBlockerLists();
+            SetFooter($"Unblocked {items.Count} executable(s).");
+        }
+
+        private void btnUnblockAllExes_Click(object sender, EventArgs e)
+        {
+            if (lstBlockedExes.Items.Count == 0) return;
+
+            var confirm = MessageBox.Show(
+                $"Unblock all {lstBlockedExes.Items.Count} executables?",
+                "Confirm Unblock All", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (confirm != DialogResult.Yes) return;
+
+            var items = lstBlockedExes.Items.Cast<object>().Select(x => x.ToString()).ToList();
+            foreach (string exe in items)
+                AppBlockerHelper.UnblockExeIfeo(exe);
+
+            ReloadAppBlockerLists();
+            SetFooter("Unblocked all executables.");
+        }
+
+        private void btnAddGameFolder_Click(object sender, EventArgs e)
+        {
+            using (var dlg = new FolderBrowserDialog())
+            {
+                dlg.Description = "Select a game folder to block all executables inside it";
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+                var folders = AppBlockerHelper.LoadBlockedFolders();
+                if (!folders.Contains(dlg.SelectedPath, StringComparer.OrdinalIgnoreCase))
+                {
+                    folders.Add(dlg.SelectedPath);
+                    EnsureBackupsDirSecured();
+                    AppBlockerHelper.SaveBlockedFolders(folders);
+                    ReloadAppBlockerLists();
+                    SetFooter("Added blocked game folder: " + dlg.SelectedPath);
+                }
+            }
+        }
+
+        private void btnRemoveGameFolder_Click(object sender, EventArgs e)
+        {
+            if (lstBlockedFolders.SelectedItem == null) return;
+            string selected = lstBlockedFolders.SelectedItem.ToString();
+
+            var folders = AppBlockerHelper.LoadBlockedFolders()
+                .Where(f => !string.Equals(f, selected, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            AppBlockerHelper.SaveBlockedFolders(folders);
+            ReloadAppBlockerLists();
+            SetFooter("Removed game folder: " + selected);
+        }
+
+        private void chkFolderWatcher_CheckedChanged(object sender, EventArgs e)
+        {
+            tmrFolderWatcher.Enabled = chkFolderWatcher.Checked;
+            if (chkFolderWatcher.Checked)
+            {
+                int killed = AppBlockerHelper.KillProcessesInBlockedFolders(AppBlockerHelper.LoadBlockedFolders());
+                SetFooter(killed > 0
+                    ? $"Folder Watcher active — terminated {killed} running game process(es)."
+                    : "Folder Watcher active (monitoring blocked game folders every 1.5s).");
+            }
+            else
+            {
+                SetFooter("Folder Watcher paused.");
+            }
+        }
+
+        private void tmrFolderWatcher_Tick(object sender, EventArgs e)
+        {
+            var folders = AppBlockerHelper.LoadBlockedFolders();
+            if (folders.Count == 0) return;
+
+            int killed = AppBlockerHelper.KillProcessesInBlockedFolders(folders);
+            if (killed > 0)
+                SetFooter($"Folder Watcher terminated {killed} blocked process(es).");
+        }
+
+        // ─────────────────────────────────────────────
         // PHASE 5 – Safe Write Pipeline & Error Handling
         // ─────────────────────────────────────────────
 
@@ -1098,18 +1260,19 @@ namespace frm_hosts_file_recovery
             lblPageDesc.ForeColor = textMuted;
             lblFooterMsg.ForeColor = textMuted;
 
-            Panel[] cards = { cardHostsToolbar, cardHostsEditor, cardQuickRestore, cardBlockInput, cardBlockedList, cardDohPolicy, cardBackupToolbar, cardBackupList, cardBackupPreview };
+            Panel[] cards = { cardHostsToolbar, cardHostsEditor, cardQuickRestore, cardBlockInput, cardBlockedList, cardDohPolicy, cardBackupToolbar, cardBackupList, cardBackupPreview, cardAppInput, cardBlockedExes, cardFolderWatcher };
             foreach (var c in cards)
                 c.BackColor = cardBg;
 
-            Label[] labels = { lblBackupList, lblDomainInput, lblBlockedHeader, lblDohTitle, lblPreviewHeader };
+            Label[] labels = { lblBackupList, lblDomainInput, lblBlockedHeader, lblDohTitle, lblPreviewHeader, lblExeInput, lblBlockedExesHeader, lblBlockedFoldersHeader };
             foreach (var l in labels)
                 l.ForeColor = textPrimary;
 
             chkAutoWww.ForeColor = textPrimary;
             chkIncludeIpv6.ForeColor = textPrimary;
+            chkFolderWatcher.ForeColor = textPrimary;
 
-            TextBox[] boxes = { txtHostsContent, txtHostsSearch, txtDomainInput, txtBlockFilter, txtBackupPreview };
+            TextBox[] boxes = { txtHostsContent, txtHostsSearch, txtDomainInput, txtBlockFilter, txtBackupPreview, txtExeName };
             foreach (var tb in boxes)
             {
                 tb.BackColor = inputBg;
@@ -1118,6 +1281,10 @@ namespace frm_hosts_file_recovery
 
             lstBlockedDomains.BackColor = cardBg;
             lstBlockedDomains.ForeColor = textPrimary;
+            lstBlockedExes.BackColor = cardBg;
+            lstBlockedExes.ForeColor = textPrimary;
+            lstBlockedFolders.BackColor = cardBg;
+            lstBlockedFolders.ForeColor = textPrimary;
             lvBackups.BackColor = cardBg;
             lvBackups.ForeColor = textPrimary;
             cboBackups.BackColor = inputBg;

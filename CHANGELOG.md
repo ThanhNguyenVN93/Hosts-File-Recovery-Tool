@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.4.0]
+
+### Added
+- **App / Game Blocker (Offline Games & Executables)**:
+  - **System-Wide `.exe` Blocking via Windows IFEO**: Blocks specified `.exe` files instantaneously at launch without requiring Hosts Guard to stay open, tagged cleanly with `HostsGuardBlocked` so only app-created rules are managed.
+  - **Game Folder Process Watcher**: Add entire game folders and enable the Tray Folder Watcher (`1.5s` interval) to automatically terminate renamed `.exe` games launched from blocked directories.
+  - **Protected System Process Whitelist**: Prevents accidentally blocking critical Windows executables (`explorer.exe`, `svchost.exe`, `winlogon.exe`, `cmd.exe`, etc.).
+
+---
+
 ## [1.3.0]
 
 ### Added
