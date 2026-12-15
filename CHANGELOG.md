@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.2.1]
+
+### Added
+- **Sidebar + Card Dashboard Redesign**: Modern dark sidebar navigation (`Hosts Guard`) with clean white bordered cards and `UseMnemonic = false` fixes.
+- **UIPI-Safe Drag & Drop `.txt`**: Drag and drop one or more `.txt` domain lists from standard Windows Explorer directly into the elevated window (`WM_DROPFILES` + `ChangeWindowMessageFilterEx`).
+- **Real-Time Filter, `Test DNS`, and `Presets ▼`**: Live domain list filter, asynchronous `Dns.GetHostAddresses` resolution check, and 1-click category presets (*Social Media*, *Video & Streaming*, *Messaging & Chat*, *Gaming Portals*).
+- **SafeSearch Enforcement**: 1-click **Enable / Disable SafeSearch** for Google and Bing (`forcesafesearch.google.com` / `strict.bing.com` with fallback VIPs).
+- **Backup Diff (`Compare with Current`)**: Compare any saved `.bak` snapshot against the active `hosts` file before restoring.
+- **Full ToolTips**: Added descriptive tooltips across all navigation, recovery, blocker, and backup controls.
+
+### Fixed
+- **Backups Folder Explorer Access**: Granted `ReadAndExecute` to `Users` on `%ProgramData%\HostsFileRecoveryTool\Backups` so **Open Folder** works in non-elevated Explorer while writes remain strictly `Administrators`/`SYSTEM`-only.
+- **High-DPI Layout**: Fixed right-anchored button clipping, toolbar scrollbar overlap, `+ www.` checkbox width, and `Lock Hosts` button sizing.
+
+---
+
 ## [1.2.0]
 
 ### Added

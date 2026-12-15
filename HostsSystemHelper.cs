@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
@@ -378,6 +380,222 @@ namespace frm_hosts_file_recovery
                 }
                 catch { }
             }
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // Elevated Drag & Drop (WM_DROPFILES + UIPI message filter)
+        // ─────────────────────────────────────────────────────────────
+
+        public const int WM_DROPFILES = 0x0233;
+        private const int WM_COPYGLOBALDATA = 0x0049;
+        private const uint MSGFLT_ALLOW = 1;
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern void DragAcceptFiles(IntPtr hWnd, bool fAccept);
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern uint DragQueryFile(IntPtr hDrop, uint iFile, StringBuilder lpszFile, uint cch);
+
+        [DllImport("shell32.dll")]
+        private static extern void DragFinish(IntPtr hDrop);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool ChangeWindowMessageFilterEx(IntPtr hWnd, uint msg, uint action, IntPtr pChangeFilterStruct);
+
+        public static void EnableElevatedFileDrop(IntPtr hWnd)
+        {
+            try
+            {
+                ChangeWindowMessageFilterEx(hWnd, WM_DROPFILES, MSGFLT_ALLOW, IntPtr.Zero);
+                ChangeWindowMessageFilterEx(hWnd, WM_COPYGLOBALDATA, MSGFLT_ALLOW, IntPtr.Zero);
+                DragAcceptFiles(hWnd, true);
+            }
+            catch { }
+        }
+
+        public static string[] ExtractDroppedFiles(IntPtr hDrop)
+        {
+            try
+            {
+                uint count = DragQueryFile(hDrop, 0xFFFFFFFF, null, 0);
+                var files = new List<string>((int)count);
+                for (uint i = 0; i < count; i++)
+                {
+                    uint len = DragQueryFile(hDrop, i, null, 0);
+                    var sb = new StringBuilder((int)len + 1);
+                    DragQueryFile(hDrop, i, sb, (uint)sb.Capacity);
+                    files.Add(sb.ToString());
+                }
+                return files.ToArray();
+            }
+            finally
+            {
+                DragFinish(hDrop);
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // DNS Resolution Test
+        // ─────────────────────────────────────────────────────────────
+
+        public static string TestDomainResolution(string rawInput)
+        {
+            string domain = NormalizeDomain(rawInput);
+            if (domain == null)
+                return "Invalid domain name.";
+
+            try
+            {
+                IPAddress[] addrs = Dns.GetHostAddresses(domain);
+                if (addrs == null || addrs.Length == 0)
+                    return $"{domain} -> No IP addresses returned.";
+
+                var ipList = new List<string>(addrs.Length);
+                bool allSinkholed = true;
+                foreach (IPAddress ip in addrs)
+                {
+                    string s = ip.ToString();
+                    ipList.Add(s);
+                    if (s != "0.0.0.0" && s != "127.0.0.1" && s != "::1" && s != "::")
+                        allSinkholed = false;
+                }
+
+                string joined = string.Join(", ", ipList);
+                return allSinkholed
+                    ? $"BLOCKED: {domain} -> {joined}"
+                    : $"ALLOWED (not blocked by Windows DNS): {domain} -> {joined}";
+            }
+            catch (SocketException ex)
+            {
+                return $"UNRESOLVED ({ex.SocketErrorCode}): {domain}";
+            }
+            catch (Exception ex)
+            {
+                return $"Error testing {domain}: {ex.Message}";
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // SafeSearch (Google & Bing) & Hosts Diff Helpers
+        // ─────────────────────────────────────────────────────────────
+
+        private const string SafeSearchMarker = "# HostsGuard SafeSearch";
+        private static readonly string[] SafeSearchGoogleHosts = { "www.google.com", "google.com", "www.google.com.vn", "google.com.vn" };
+        private static readonly string[] SafeSearchBingHosts = { "www.bing.com", "bing.com" };
+
+        public static bool IsSafeSearchEnabled(string hostsContent)
+        {
+            if (string.IsNullOrEmpty(hostsContent)) return false;
+            return hostsContent.IndexOf(SafeSearchMarker, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static string ResolveFirstIpv4OrFallback(string host, string fallbackIp)
+        {
+            try
+            {
+                foreach (IPAddress ip in Dns.GetHostAddresses(host))
+                {
+                    if (ip.AddressFamily == AddressFamily.InterNetwork)
+                        return ip.ToString();
+                }
+            }
+            catch { }
+            return fallbackIp;
+        }
+
+        public static string SetSafeSearchEnabled(string hostsContent, bool enable)
+        {
+            var keptLines = new List<string>();
+            if (!string.IsNullOrEmpty(hostsContent))
+            {
+                using (var reader = new StringReader(hostsContent))
+                {
+                    string line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        string trimmed = line.Trim();
+                        if (trimmed.StartsWith(SafeSearchMarker, StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        if (trimmed.IndexOf("# safe-search", StringComparison.OrdinalIgnoreCase) >= 0)
+                            continue;
+                        keptLines.Add(line);
+                    }
+                }
+            }
+
+            while (keptLines.Count > 0 && string.IsNullOrWhiteSpace(keptLines[keptLines.Count - 1]))
+                keptLines.RemoveAt(keptLines.Count - 1);
+
+            var sb = new StringBuilder();
+            if (keptLines.Count > 0)
+                sb.Append(string.Join(Environment.NewLine, keptLines)).Append(Environment.NewLine);
+
+            if (enable)
+            {
+                string googleIp = ResolveFirstIpv4OrFallback("forcesafesearch.google.com", "216.239.38.120");
+                string bingIp = ResolveFirstIpv4OrFallback("strict.bing.com", "204.79.197.220");
+
+                if (sb.Length > 0)
+                    sb.Append(Environment.NewLine);
+
+                sb.Append(SafeSearchMarker).Append(" (Google & Bing)").Append(Environment.NewLine);
+                foreach (string h in SafeSearchGoogleHosts)
+                    sb.Append(googleIp).Append('\t').Append(h).Append(" # safe-search").Append(Environment.NewLine);
+                foreach (string h in SafeSearchBingHosts)
+                    sb.Append(bingIp).Append('\t').Append(h).Append(" # safe-search").Append(Environment.NewLine);
+            }
+
+            return sb.ToString();
+        }
+
+        public static string BuildHostsDiffSummary(string currentContent, string backupContent)
+        {
+            var currentLines = SplitNonEmptyLines(currentContent);
+            var backupLines = SplitNonEmptyLines(backupContent);
+
+            var currentSet = new HashSet<string>(currentLines, StringComparer.OrdinalIgnoreCase);
+            var backupSet = new HashSet<string>(backupLines, StringComparer.OrdinalIgnoreCase);
+
+            var onlyInBackup = new List<string>();
+            foreach (string line in backupLines)
+            {
+                if (!currentSet.Contains(line))
+                    onlyInBackup.Add("+ " + line);
+            }
+
+            var onlyInCurrent = new List<string>();
+            foreach (string line in currentLines)
+            {
+                if (!backupSet.Contains(line))
+                    onlyInCurrent.Add("- " + line);
+            }
+
+            if (onlyInBackup.Count == 0 && onlyInCurrent.Count == 0)
+                return "No differences — this backup matches the current hosts file.";
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"Comparison vs. current hosts (+{onlyInBackup.Count} added if restored, -{onlyInCurrent.Count} removed if restored):");
+            sb.AppendLine();
+            foreach (string l in onlyInBackup) sb.AppendLine(l);
+            foreach (string l in onlyInCurrent) sb.AppendLine(l);
+            return sb.ToString();
+        }
+
+        private static List<string> SplitNonEmptyLines(string text)
+        {
+            var list = new List<string>();
+            if (string.IsNullOrEmpty(text)) return list;
+            using (var reader = new StringReader(text))
+            {
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    string t = line.Trim();
+                    if (t.Length > 0)
+                        list.Add(t);
+                }
+            }
+            return list;
         }
     }
 }
