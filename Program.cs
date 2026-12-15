@@ -1,12 +1,15 @@
 using System;
 using System.Diagnostics;
 using System.Security.Principal;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace frm_hosts_file_recovery
 {
     internal static class Program
     {
+        private const string SingleInstanceMutexName = @"Global\HostsFileRecoveryTool_SingleInstance_v1";
+
         [STAThread]
         static void Main()
         {
@@ -40,9 +43,21 @@ namespace frm_hosts_file_recovery
                 return;
             }
 
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new Form1());
+            bool createdNew;
+            using (var mutex = new Mutex(initiallyOwned: true, name: SingleInstanceMutexName, createdNew: out createdNew))
+            {
+                if (!createdNew)
+                {
+                    MessageBox.Show(
+                        "Hosts File Recovery Tool is already running.",
+                        "Already Running", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new Form1());
+            }
         }
 
         private static bool IsAdmin()
