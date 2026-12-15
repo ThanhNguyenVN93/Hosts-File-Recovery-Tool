@@ -33,6 +33,7 @@ namespace frm_hosts_file_recovery
             this.btnNavHosts = new Button();
             this.btnNavBlocker = new Button();
             this.btnNavApps = new Button();
+            this.btnNavRepair = new Button();
             this.btnNavBackups = new Button();
             this.pnlNavIndicator = new Panel();
             this.pnlSidebarBottom = new Panel();
@@ -138,6 +139,25 @@ namespace frm_hosts_file_recovery
             this.chkFolderWatcher = new CheckBox();
             this.tmrFolderWatcher = new Timer(this.components);
 
+            // Page 5: Network Repair & Settings
+            this.pageRepair = new Panel();
+            this.cardRepairActions = new Panel();
+            this.lblRepairTitle = new Label();
+            this.chkRepairProxy = new CheckBox();
+            this.chkRepairWinsock = new CheckBox();
+            this.chkRepairTcpIp = new CheckBox();
+            this.chkRepairDns = new CheckBox();
+            this.chkRepairBrowser = new CheckBox();
+            this.chkRepairIfeo = new CheckBox();
+            this.btnRunRepairs = new Button();
+            this.cardActivityLog = new Panel();
+            this.lblLogHeader = new Label();
+            this.btnRefreshLog = new Button();
+            this.txtActivityLog = new TextBox();
+            this.cardSettingsUninstall = new Panel();
+            this.chkRememberUi = new CheckBox();
+            this.btnCleanUninstall = new Button();
+
             // Status Footer
             this.pnlFooter = new Panel();
             this.lblFooterMsg = new Label();
@@ -177,6 +197,10 @@ namespace frm_hosts_file_recovery
             this.pnlBlockedExesFooter.SuspendLayout();
             this.cardFolderWatcher.SuspendLayout();
             this.pnlFolderWatcherFooter.SuspendLayout();
+            this.pageRepair.SuspendLayout();
+            this.cardRepairActions.SuspendLayout();
+            this.cardActivityLog.SuspendLayout();
+            this.cardSettingsUninstall.SuspendLayout();
             this.pnlFooter.SuspendLayout();
             this.SuspendLayout();
 
@@ -221,6 +245,9 @@ namespace frm_hosts_file_recovery
 
             StyleNavButton(this.btnNavBackups, "Backup Manager", 222);
             this.btnNavBackups.Click += (s, e) => SwitchPage(2);
+
+            StyleNavButton(this.btnNavRepair, "Network Repair", 268);
+            this.btnNavRepair.Click += (s, e) => SwitchPage(4);
 
             this.pnlSidebarBottom.Dock = DockStyle.Bottom;
             this.pnlSidebarBottom.Height = 204;
@@ -279,6 +306,7 @@ namespace frm_hosts_file_recovery
             this.pnlSidebar.Controls.Add(this.btnNavBlocker);
             this.pnlSidebar.Controls.Add(this.btnNavApps);
             this.pnlSidebar.Controls.Add(this.btnNavBackups);
+            this.pnlSidebar.Controls.Add(this.btnNavRepair);
             this.pnlSidebar.Controls.Add(this.pnlBrand);
             this.pnlSidebar.Controls.Add(this.pnlSidebarBottom);
 
@@ -958,6 +986,150 @@ namespace frm_hosts_file_recovery
             this.pnlPagesHost.Controls.Add(this.pageBackups);
             this.pnlPagesHost.Controls.Add(this.pageApps);
 
+            // ═════════════════════════════════════════════════════════════════
+            // PAGE 5: Network Repair & Settings
+            // ═════════════════════════════════════════════════════════════════
+            this.pageRepair.Dock = DockStyle.Fill;
+            this.pageRepair.Visible = false;
+
+            this.cardRepairActions.Dock = DockStyle.Top;
+            this.cardRepairActions.Height = 148;
+            this.cardRepairActions.BackColor = Color.White;
+            this.cardRepairActions.Padding = new Padding(14, 12, 14, 12);
+            this.cardRepairActions.Paint += DrawCardBorder;
+            this.cardRepairActions.Resize += InvalidateOnResize;
+
+            this.lblRepairTitle.Dock = DockStyle.Top;
+            this.lblRepairTitle.Height = 24;
+            this.lblRepairTitle.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            this.lblRepairTitle.ForeColor = Color.FromArgb(15, 23, 42);
+            this.lblRepairTitle.UseMnemonic = false;
+            this.lblRepairTitle.Text = "Basic Network & System Repair Actions (select items to reset):";
+
+            var flowRepairChecks = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                WrapContents = true,
+                Padding = new Padding(0, 6, 0, 0)
+            };
+
+            this.chkRepairProxy.AutoSize = true;
+            this.chkRepairProxy.Checked = true;
+            this.chkRepairProxy.Font = new Font("Segoe UI", 9F);
+            this.chkRepairProxy.Text = "Reset Proxy (IE / WinHTTP)";
+            this.chkRepairProxy.Margin = new Padding(0, 4, 20, 6);
+
+            this.chkRepairDns.AutoSize = true;
+            this.chkRepairDns.Checked = true;
+            this.chkRepairDns.Font = new Font("Segoe UI", 9F);
+            this.chkRepairDns.Text = "Flush DNS Cache";
+            this.chkRepairDns.Margin = new Padding(0, 4, 20, 6);
+
+            this.chkRepairWinsock.AutoSize = true;
+            this.chkRepairWinsock.Checked = false;
+            this.chkRepairWinsock.Font = new Font("Segoe UI", 9F);
+            this.chkRepairWinsock.Text = "Reset Winsock";
+            this.chkRepairWinsock.Margin = new Padding(0, 4, 20, 6);
+
+            this.chkRepairTcpIp.AutoSize = true;
+            this.chkRepairTcpIp.Checked = false;
+            this.chkRepairTcpIp.Font = new Font("Segoe UI", 9F);
+            this.chkRepairTcpIp.Text = "Reset TCP/IP";
+            this.chkRepairTcpIp.Margin = new Padding(0, 4, 20, 6);
+
+            this.chkRepairBrowser.AutoSize = true;
+            this.chkRepairBrowser.Checked = false;
+            this.chkRepairBrowser.Font = new Font("Segoe UI", 9F);
+            this.chkRepairBrowser.UseMnemonic = false;
+            this.chkRepairBrowser.Text = "Reset Browser DoH & URLBlocklist";
+            this.chkRepairBrowser.Margin = new Padding(0, 4, 20, 6);
+
+            this.chkRepairIfeo.AutoSize = true;
+            this.chkRepairIfeo.Checked = false;
+            this.chkRepairIfeo.Font = new Font("Segoe UI", 9F);
+            this.chkRepairIfeo.Text = "Remove Hosts Guard IFEO Blocks";
+            this.chkRepairIfeo.Margin = new Padding(0, 4, 20, 6);
+
+            flowRepairChecks.Controls.AddRange(new Control[]
+            {
+                this.chkRepairProxy, this.chkRepairDns, this.chkRepairWinsock,
+                this.chkRepairTcpIp, this.chkRepairBrowser, this.chkRepairIfeo
+            });
+
+            var pnlRepairBtnRow = new Panel { Dock = DockStyle.Bottom, Height = 36 };
+            StyleActionBtn(this.btnRunRepairs, "Run Selected Repairs", 0, 2, 176, Color.FromArgb(37, 99, 235), Color.White);
+            this.btnRunRepairs.Click += this.btnRunRepairs_Click;
+            pnlRepairBtnRow.Controls.Add(this.btnRunRepairs);
+
+            this.cardRepairActions.Controls.Add(flowRepairChecks);
+            this.cardRepairActions.Controls.Add(this.lblRepairTitle);
+            this.cardRepairActions.Controls.Add(pnlRepairBtnRow);
+
+            this.cardActivityLog.Dock = DockStyle.Fill;
+            this.cardActivityLog.BackColor = Color.White;
+            this.cardActivityLog.Padding = new Padding(14, 12, 14, 12);
+            this.cardActivityLog.Paint += DrawCardBorder;
+            this.cardActivityLog.Resize += InvalidateOnResize;
+
+            var pnlLogHeaderRow = new Panel { Dock = DockStyle.Top, Height = 34, Padding = new Padding(0, 0, 0, 6) };
+            this.lblLogHeader.Dock = DockStyle.Fill;
+            this.lblLogHeader.TextAlign = ContentAlignment.MiddleLeft;
+            this.lblLogHeader.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblLogHeader.ForeColor = Color.FromArgb(51, 65, 85);
+            this.lblLogHeader.Text = "Activity Log (newest first):";
+
+            StyleActionBtn(this.btnRefreshLog, "Refresh Log", 0, 0, 96, Color.FromArgb(248, 250, 252), Color.FromArgb(30, 41, 59));
+            this.btnRefreshLog.Height = 26;
+            this.btnRefreshLog.Dock = DockStyle.Right;
+            this.btnRefreshLog.Click += (s, e) => RefreshActivityLog();
+
+            pnlLogHeaderRow.Controls.Add(this.lblLogHeader);
+            pnlLogHeaderRow.Controls.Add(this.btnRefreshLog);
+
+            this.txtActivityLog.Dock = DockStyle.Fill;
+            this.txtActivityLog.Multiline = true;
+            this.txtActivityLog.ReadOnly = true;
+            this.txtActivityLog.ScrollBars = ScrollBars.Both;
+            this.txtActivityLog.WordWrap = false;
+            this.txtActivityLog.BorderStyle = BorderStyle.None;
+            this.txtActivityLog.BackColor = Color.White;
+            this.txtActivityLog.Font = new Font("Consolas", 9F);
+
+            this.cardActivityLog.Controls.Add(this.txtActivityLog);
+            this.cardActivityLog.Controls.Add(pnlLogHeaderRow);
+
+            this.cardSettingsUninstall.Dock = DockStyle.Bottom;
+            this.cardSettingsUninstall.Height = 56;
+            this.cardSettingsUninstall.BackColor = Color.White;
+            this.cardSettingsUninstall.Padding = new Padding(14, 10, 14, 10);
+            this.cardSettingsUninstall.Paint += DrawCardBorder;
+            this.cardSettingsUninstall.Resize += InvalidateOnResize;
+
+            this.chkRememberUi.Dock = DockStyle.Fill;
+            this.chkRememberUi.Checked = true;
+            this.chkRememberUi.Font = new Font("Segoe UI", 9F);
+            this.chkRememberUi.UseMnemonic = false;
+            this.chkRememberUi.Text = "Remember window size & Dark Mode on next startup";
+
+            StyleActionBtn(this.btnCleanUninstall, "Clean Uninstall (Reset All)", 0, 0, 196, Color.FromArgb(220, 38, 38), Color.White);
+            this.btnCleanUninstall.Dock = DockStyle.Right;
+            this.btnCleanUninstall.Click += this.btnCleanUninstall_Click;
+
+            this.cardSettingsUninstall.Controls.Add(this.chkRememberUi);
+            this.cardSettingsUninstall.Controls.Add(this.btnCleanUninstall);
+
+            Panel sp9 = Spacer(12);
+            Panel sp10 = Spacer(12);
+            sp10.Dock = DockStyle.Bottom;
+
+            this.pageRepair.Controls.Add(this.cardActivityLog);
+            this.pageRepair.Controls.Add(sp9);
+            this.pageRepair.Controls.Add(this.cardRepairActions);
+            this.pageRepair.Controls.Add(sp10);
+            this.pageRepair.Controls.Add(this.cardSettingsUninstall);
+
+            this.pnlPagesHost.Controls.Add(this.pageRepair);
+
             this.pnlMain.Controls.Add(this.pnlPagesHost);
             this.pnlMain.Controls.Add(this.pnlPageHeader);
             this.pnlMain.Controls.Add(this.pnlFooter);
@@ -1003,6 +1175,7 @@ namespace frm_hosts_file_recovery
             this.toolTip.SetToolTip(this.btnNavHosts, "View, edit, back up, and restore the Windows hosts file");
             this.toolTip.SetToolTip(this.btnNavBlocker, "Block/unblock domains, import/export .txt lists, and manage browser DoH");
             this.toolTip.SetToolTip(this.btnNavApps, "Block offline games and .exe apps via IFEO or folder watcher");
+            this.toolTip.SetToolTip(this.btnNavRepair, "Reset Proxy, Winsock, TCP/IP, view activity log, or clean uninstall");
             this.toolTip.SetToolTip(this.btnNavBackups, "Manage saved .bak snapshots in %ProgramData%");
             this.toolTip.SetToolTip(this.btnCheckUpdates, "Check GitHub Releases for a newer version of Hosts Guard");
             this.toolTip.SetToolTip(this.btnToggleTheme, "Switch between Light and Dark mode");
@@ -1053,6 +1226,8 @@ namespace frm_hosts_file_recovery
             this.toolTip.SetToolTip(this.btnAddGameFolder, "Add a game folder to block all .exe files inside it");
             this.toolTip.SetToolTip(this.btnRemoveGameFolder, "Remove the selected folder from the watcher list");
             this.toolTip.SetToolTip(this.chkFolderWatcher, "Continuously monitor and close games launched from blocked folders while running");
+            this.toolTip.SetToolTip(this.btnRunRepairs, "Execute the selected network and policy repair actions");
+            this.toolTip.SetToolTip(this.btnCleanUninstall, "Restore default hosts, remove all Hosts Guard IFEO/DoH policies, and delete %ProgramData% data");
 
             // ═════════════════════════════════════════════════════════════════
             // FORM
@@ -1103,6 +1278,11 @@ namespace frm_hosts_file_recovery
             this.cardFolderWatcher.ResumeLayout(false);
             this.pnlFolderWatcherFooter.ResumeLayout(false);
             this.pnlFolderWatcherFooter.PerformLayout();
+            this.pageRepair.ResumeLayout(false);
+            this.cardRepairActions.ResumeLayout(false);
+            this.cardActivityLog.ResumeLayout(false);
+            this.cardActivityLog.PerformLayout();
+            this.cardSettingsUninstall.ResumeLayout(false);
             this.pnlFooter.ResumeLayout(false);
             this.ResumeLayout(false);
         }
@@ -1181,6 +1361,7 @@ namespace frm_hosts_file_recovery
         private Button btnNavHosts;
         private Button btnNavBlocker;
         private Button btnNavApps;
+        private Button btnNavRepair;
         private Button btnNavBackups;
         private Panel pnlNavIndicator;
         private Panel pnlSidebarBottom;
@@ -1280,6 +1461,24 @@ namespace frm_hosts_file_recovery
         private Button btnRemoveGameFolder;
         private CheckBox chkFolderWatcher;
         private Timer tmrFolderWatcher;
+
+        private Panel pageRepair;
+        private Panel cardRepairActions;
+        private Label lblRepairTitle;
+        private CheckBox chkRepairProxy;
+        private CheckBox chkRepairWinsock;
+        private CheckBox chkRepairTcpIp;
+        private CheckBox chkRepairDns;
+        private CheckBox chkRepairBrowser;
+        private CheckBox chkRepairIfeo;
+        private Button btnRunRepairs;
+        private Panel cardActivityLog;
+        private Label lblLogHeader;
+        private Button btnRefreshLog;
+        private TextBox txtActivityLog;
+        private Panel cardSettingsUninstall;
+        private CheckBox chkRememberUi;
+        private Button btnCleanUninstall;
 
         private Panel pnlFooter;
         private Label lblFooterMsg;

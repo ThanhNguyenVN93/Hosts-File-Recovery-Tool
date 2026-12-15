@@ -25,6 +25,11 @@ A lightweight Windows utility to **inspect, back up, atomically restore, and har
 - **Game Folder Watcher** — blocks any `.exe` launched from selected game folders (even if renamed) while the Tray Watcher is enabled
 - **Protected System Whitelist** — prevents blocking critical Windows processes (`explorer.exe`, `svchost.exe`, `cmd.exe`, etc.)
 
+### Network Repair, Logs & Clean Uninstall
+- **Network Repair** — 1-click *Reset Proxy (IE / WinHTTP)*, *Reset Winsock*, *Reset TCP/IP*, *Flush DNS*, *Reset Browser Policies*, and *Remove IFEO Blocks*
+- **Activity Log & Preferences** — tracks hosts/repair actions in `%ProgramData%` and remembers window size & Dark Mode
+- **Clean Uninstall** — restores default `hosts`, clears all Hosts Guard IFEO/DoH overrides, and removes `%ProgramData%\HostsFileRecoveryTool`
+
 ### Backup Manager & UX
 - **Backup Manager** — `ListView` with file size, timestamp, content preview, **Compare with Current** diff, restore, and delete
 - **Dark / Light Mode** — instant theme switch from the sidebar

@@ -62,6 +62,7 @@
     </Compile>
     <Compile Include="HostsSystemHelper.cs" />
     <Compile Include="Program.cs" />
+    <Compile Include="Services\NetworkRepairHelper.cs" />
     <Compile Include="Services\UpdateService.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Form1.resx">

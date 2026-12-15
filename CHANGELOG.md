@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.4.4]
+
+### Added
+- **Network Repair & Settings Page (`Services/NetworkRepairHelper.cs`)**:
+  - **1-Click Network Repair**: Checkable repair actions for *Reset Proxy (IE / WinHTTP)*, *Flush DNS Cache*, *Reset Winsock*, *Reset TCP/IP*, *Reset Browser DoH & URLBlocklist*, and *Remove Hosts Guard IFEO Blocks*.
+  - **Activity Log**: Records hosts updates and repair operations to `%ProgramData%\HostsFileRecoveryTool\activity.log` with an in-app viewer.
+  - **Remember Window Size & Dark Mode**: Persists theme and window dimensions across restarts (`settings.ini`).
+  - **Clean Uninstall**: One-click reset restoring default `hosts`, removing all Hosts Guard IFEO/DoH policies, and deleting `%ProgramData%\HostsFileRecoveryTool`.
+
+---
+
 ## [1.4.3]
 
 ### Added

@@ -32,6 +32,7 @@ namespace frm_hosts_file_recovery
         private List<string> _allBlockedDomains = new List<string>();
         private bool _isDarkMode = false;
         private int _hostsSearchIndex = 0;
+        private bool _skipSaveSettingsOnClose = false;
 
         /// <summary>Tạo BackupsDir (nếu chưa có) với ACL chỉ cho phép Administrators/SYSTEM.</summary>
         private static void EnsureBackupsDirSecured()
@@ -106,12 +107,36 @@ namespace frm_hosts_file_recovery
             lblBrandSub.Text = $"v{ver.Major}.{ver.Minor}.{ver.Build}  •  Administrator";
             try { this.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? this.Icon; } catch { }
             trayIcon.Icon = this.Icon ?? SystemIcons.Shield;
+
+            var uiSettings = NetworkRepairHelper.LoadSettings();
+            chkRememberUi.Checked = uiSettings.RememberUi;
+            if (uiSettings.RememberUi)
+            {
+                this.ClientSize = new Size(uiSettings.WindowWidth, uiSettings.WindowHeight);
+                _isDarkMode = uiSettings.DarkMode;
+                if (_isDarkMode) ApplyTheme(true);
+            }
+
+            this.FormClosing += (s, e) =>
+            {
+                if (!_skipSaveSettingsOnClose)
+                {
+                    NetworkRepairHelper.SaveSettings(new AppSettingsData
+                    {
+                        RememberUi = chkRememberUi.Checked,
+                        DarkMode = _isDarkMode,
+                        WindowWidth = this.WindowState == FormWindowState.Normal ? this.ClientSize.Width : 1080,
+                        WindowHeight = this.WindowState == FormWindowState.Normal ? this.ClientSize.Height : 650
+                    });
+                }
+            };
             this.FormClosed += (s, e) => { trayIcon.Visible = false; };
             SwitchPage(0);
             ReloadBackupList();
             LoadHostsFile();
             RefreshDohStatus();
             ReloadAppBlockerLists();
+            RefreshActivityLog();
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -180,8 +205,9 @@ namespace frm_hosts_file_recovery
             pageBlocker.Visible = index == 1;
             pageBackups.Visible = index == 2;
             pageApps.Visible = index == 3;
+            pageRepair.Visible = index == 4;
 
-            Button[] navs = { btnNavHosts, btnNavBlocker, btnNavBackups, btnNavApps };
+            Button[] navs = { btnNavHosts, btnNavBlocker, btnNavBackups, btnNavApps, btnNavRepair };
             for (int i = 0; i < navs.Length; i++)
             {
                 bool active = i == index;
@@ -210,6 +236,11 @@ namespace frm_hosts_file_recovery
                 case 3:
                     lblPageTitle.Text = "App / Game Blocker";
                     lblPageDesc.Text = "Block offline games and executables via Windows IFEO or folder process watcher";
+                    break;
+                case 4:
+                    lblPageTitle.Text = "Network Repair & Settings";
+                    lblPageDesc.Text = "Reset Proxy, Winsock, TCP/IP, review activity logs, or clean uninstall Hosts Guard";
+                    RefreshActivityLog();
                     break;
             }
         }
@@ -1180,9 +1211,11 @@ namespace frm_hosts_file_recovery
                     File.GetAttributes(HostsPath) | FileAttributes.ReadOnly);
 
                 HostsSystemHelper.FlushDnsCache();
+                NetworkRepairHelper.LogActivity("Updated hosts (" + sourceLabel + ")");
 
                 ReloadBackupList();
                 LoadHostsFile();
+                RefreshActivityLog();
 
                 if (showPopup)
                 {
@@ -1289,6 +1322,116 @@ namespace frm_hosts_file_recovery
             }
         }
 
+        private void RefreshActivityLog()
+        {
+            txtActivityLog.Text = NetworkRepairHelper.ReadActivityLog();
+        }
+
+        private async void btnRunRepairs_Click(object sender, EventArgs e)
+        {
+            bool doProxy = chkRepairProxy.Checked;
+            bool doDns = chkRepairDns.Checked;
+            bool doWinsock = chkRepairWinsock.Checked;
+            bool doTcpIp = chkRepairTcpIp.Checked;
+            bool doBrowser = chkRepairBrowser.Checked;
+            bool doIfeo = chkRepairIfeo.Checked;
+
+            if (!doProxy && !doDns && !doWinsock && !doTcpIp && !doBrowser && !doIfeo)
+            {
+                MessageBox.Show("Select at least one repair action.", "Network Repair", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            btnRunRepairs.Enabled = false;
+            SetFooter("Running selected network & policy repairs...");
+            try
+            {
+                var summary = await Task.Run(() =>
+                {
+                    var lines = new List<string>();
+                    if (doProxy)
+                    {
+                        NetworkRepairHelper.ResetProxy();
+                        lines.Add("• Proxy reset (IE + WinHTTP)");
+                    }
+                    if (doDns)
+                    {
+                        HostsSystemHelper.FlushDnsCache();
+                        lines.Add("• DNS resolver cache flushed");
+                    }
+                    if (doWinsock)
+                    {
+                        string res = NetworkRepairHelper.ResetWinsock();
+                        lines.Add("• Winsock reset: " + res);
+                    }
+                    if (doTcpIp)
+                    {
+                        string res = NetworkRepairHelper.ResetTcpIp();
+                        lines.Add("• TCP/IP reset: " + res);
+                    }
+                    if (doBrowser)
+                    {
+                        HostsSystemHelper.ResetAllBrowserPolicies();
+                        lines.Add("• Browser DoH & URLBlocklist policies cleared");
+                    }
+                    if (doIfeo)
+                    {
+                        var exes = AppBlockerHelper.GetBlockedExesIfeo();
+                        foreach (string exe in exes)
+                            AppBlockerHelper.UnblockExeIfeo(exe);
+                        lines.Add($"• Removed {exes.Count} Hosts Guard IFEO block(s)");
+                    }
+                    return string.Join(Environment.NewLine, lines);
+                });
+
+                NetworkRepairHelper.LogActivity("Network Repair executed");
+                RefreshDohStatus();
+                ReloadAppBlockerLists();
+                RefreshActivityLog();
+                SetFooter("Selected repair actions completed.");
+                MessageBox.Show("Repair completed:\n\n" + summary, "Network Repair", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex) { HandleGeneral(ex); }
+            finally { btnRunRepairs.Enabled = true; }
+        }
+
+        private void btnCleanUninstall_Click(object sender, EventArgs e)
+        {
+            var confirm = MessageBox.Show(
+                "Clean Uninstall will:\n" +
+                "• Restore Windows default hosts file\n" +
+                "• Remove all Hosts Guard IFEO game/app blocks\n" +
+                "• Clear Browser DoH & URLBlocklist overrides\n" +
+                "• Delete all backups, logs, and settings in %ProgramData%\\HostsFileRecoveryTool\n\n" +
+                "Proceed?",
+                "Confirm Clean Uninstall", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (confirm != DialogResult.Yes) return;
+
+            try
+            {
+                WriteHostsWithPipeline(DefaultHostsContent(), "clean uninstall", confirmAction: false, showPopup: false);
+
+                foreach (string exe in AppBlockerHelper.GetBlockedExesIfeo())
+                    AppBlockerHelper.UnblockExeIfeo(exe);
+
+                HostsSystemHelper.ResetAllBrowserPolicies();
+                _skipSaveSettingsOnClose = true;
+                NetworkRepairHelper.RemoveAllAppData();
+
+                ReloadBackupList();
+                ReloadAppBlockerLists();
+                RefreshDohStatus();
+                RefreshActivityLog();
+
+                SetFooter("Clean Uninstall completed — all Hosts Guard traces removed.");
+                MessageBox.Show(
+                    "All Hosts Guard policies, IFEO blocks, backups, and settings have been removed.\n" +
+                    "You can now safely delete the .exe file.",
+                    "Clean Uninstall Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex) { HandleGeneral(ex); }
+        }
+
         private void btnToggleTheme_Click(object sender, EventArgs e)
         {
             _isDarkMode = !_isDarkMode;
@@ -1311,19 +1454,26 @@ namespace frm_hosts_file_recovery
             lblPageDesc.ForeColor = textMuted;
             lblFooterMsg.ForeColor = textMuted;
 
-            Panel[] cards = { cardHostsToolbar, cardHostsEditor, cardQuickRestore, cardBlockInput, cardBlockedList, cardDohPolicy, cardBackupToolbar, cardBackupList, cardBackupPreview, cardAppInput, cardBlockedExes, cardFolderWatcher };
+            Panel[] cards = { cardHostsToolbar, cardHostsEditor, cardQuickRestore, cardBlockInput, cardBlockedList, cardDohPolicy, cardBackupToolbar, cardBackupList, cardBackupPreview, cardAppInput, cardBlockedExes, cardFolderWatcher, cardRepairActions, cardActivityLog, cardSettingsUninstall };
             foreach (var c in cards)
                 c.BackColor = cardBg;
 
-            Label[] labels = { lblBackupList, lblDomainInput, lblBlockedHeader, lblDohTitle, lblPreviewHeader, lblExeInput, lblBlockedExesHeader, lblBlockedFoldersHeader };
+            Label[] labels = { lblBackupList, lblDomainInput, lblBlockedHeader, lblDohTitle, lblPreviewHeader, lblExeInput, lblBlockedExesHeader, lblBlockedFoldersHeader, lblRepairTitle, lblLogHeader };
             foreach (var l in labels)
                 l.ForeColor = textPrimary;
 
             chkAutoWww.ForeColor = textPrimary;
             chkIncludeIpv6.ForeColor = textPrimary;
             chkFolderWatcher.ForeColor = textPrimary;
+            chkRepairProxy.ForeColor = textPrimary;
+            chkRepairDns.ForeColor = textPrimary;
+            chkRepairWinsock.ForeColor = textPrimary;
+            chkRepairTcpIp.ForeColor = textPrimary;
+            chkRepairBrowser.ForeColor = textPrimary;
+            chkRepairIfeo.ForeColor = textPrimary;
+            chkRememberUi.ForeColor = textPrimary;
 
-            TextBox[] boxes = { txtHostsContent, txtHostsSearch, txtDomainInput, txtBlockFilter, txtBackupPreview, txtExeName };
+            TextBox[] boxes = { txtHostsContent, txtHostsSearch, txtDomainInput, txtBlockFilter, txtBackupPreview, txtExeName, txtActivityLog };
             foreach (var tb in boxes)
             {
                 tb.BackColor = inputBg;
